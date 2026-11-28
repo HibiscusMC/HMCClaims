@@ -17,6 +17,7 @@ val serverSnapshot = "build.+"
 repositories {
     maven("https://repo.hibiscusmc.com/releases/")
     maven("https://repo.hypox.studio/releases/")
+    maven("https://repo.hypox.studio/snapshots/")
 
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.extendedclip.com/releases/")
@@ -36,10 +37,9 @@ dependencies {
 
     // Inject
     implementation(libs.inject)
-    // Command-Flow
-    implementation(libs.commandflow.bukkit.commandmap) {
-        exclude("net.kyori")
-    }
+
+    // hx-command
+    implementation(libs.hx.command.paper)
 
     // InvUI
     implementation(libs.invui)
@@ -104,6 +104,10 @@ sourceSets {
 }
 
 tasks {
+    compileJava {
+        options.compilerArgs.add("-parameters")
+    }
+
     jar {
         enabled = false
     }
@@ -118,7 +122,7 @@ tasks {
         relocate("xyz.xenondevs.invui", "$main.invui")
         relocate("team.unnamed.inject", "$main.inject")
         relocate("com.google.protobuf", "$main.protobuf")
-        relocate("team.unnamed.commandflow", "$main.commandflow")
+        relocate("team.hypox.command", "$main.command")
         relocate("team.hypox.config", "$main.config")
 
         exclude("colors.bin")

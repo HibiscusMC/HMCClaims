@@ -15,12 +15,11 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import team.hypox.command.core.annotation.Command;
+import team.hypox.command.core.annotation.OrSelf;
+import team.hypox.command.core.annotation.Permission;
+import team.hypox.command.core.annotation.Sender;
 import team.hypox.config.core.ConfigHolder;
-import team.unnamed.commandflow.annotated.CommandClass;
-import team.unnamed.commandflow.annotated.annotation.Command;
-import team.unnamed.commandflow.annotated.annotation.OptArg;
-import team.unnamed.commandflow.annotated.annotation.Sender;
-import team.unnamed.commandflow.annotated.annotation.Usage;
 import team.unnamed.inject.Inject;
 
 import java.util.Map;
@@ -52,36 +51,29 @@ public class ClaimBlocksCommand implements CommandClass {
 
     @Inject
     private PlaceholderUtil placeholder;
+
     @Inject
     private TextUtil text;
 
-    @Command(names = {""})
-    @Usage("[player]")
-    public void base(CommandSender sender, @OptArg Player target) {
+    @Command
+    public void base(
+            @Sender CommandSender sender,
+            @OrSelf @Permission("hmcclaims.commands.claimblocks.other") Player target
+    ) {
         Messages messages = messagesHolder.get();
 
-        if (target == null && !(sender instanceof Player)) {
-            text.send(sender, messages.commands().missingPlayer());
-            return;
-        }
-
-        Player player = target != null && sender.hasPermission("hmcclaims.commands.claimblocks.other")
-                ? target
-                : (Player) sender;
-
-        User user = userManager.getUser(player.getUniqueId()).orElse(null);
+        User user = userManager.getUser(target.getUniqueId()).orElse(null);
         if (user == null) {
             text.send(sender, messages.commands().missingPlayer());
             return;
         }
 
         text.send(sender, messages.commands().claimBlocks().summary(), MapUtil.add(
-                placeholder.claimBlocks(user), "player_name", player.getName()
+                placeholder.claimBlocks(user), "player_name", target.getName()
         ));
     }
 
     @Command(names = {"buy", "purchase"}, permission = "hmcclaims.commands.claimblocks.buy")
-    @Usage("<amount>")
     public void buy(@Sender Player sender, int amount) {
         Messages messages = messagesHolder.get();
         Settings.ClaimBlocks.Purchase purchase = settingsHolder.get().claimBlocks().purchase();
@@ -143,8 +135,7 @@ public class ClaimBlocksCommand implements CommandClass {
     }
 
     @Command(names = {"set"}, permission = "hmcclaims.commands.claimblocks.set")
-    @Usage("<player> <amount>")
-    public void set(CommandSender sender, @PlayerName String playerName, int amount) {
+    public void set(@Sender CommandSender sender, @PlayerName String playerName, int amount) {
         Messages messages = messagesHolder.get();
 
         if (amount < 0) {
@@ -169,8 +160,7 @@ public class ClaimBlocksCommand implements CommandClass {
     }
 
     @Command(names = {"add"}, permission = "hmcclaims.commands.claimblocks.add")
-    @Usage("<player> <amount>")
-    public void add(CommandSender sender, @PlayerName String playerName, int amount) {
+    public void add(@Sender CommandSender sender, @PlayerName String playerName, int amount) {
         Messages messages = messagesHolder.get();
 
         if (amount < 0) {
@@ -205,8 +195,7 @@ public class ClaimBlocksCommand implements CommandClass {
     }
 
     @Command(names = {"remove"}, permission = "hmcclaims.commands.claimblocks.remove")
-    @Usage("<player> <amount>")
-    public void remove(CommandSender sender, @PlayerName String playerName, int amount) {
+    public void remove(@Sender CommandSender sender, @PlayerName String playerName, int amount) {
         Messages messages = messagesHolder.get();
 
         if (amount < 0) {

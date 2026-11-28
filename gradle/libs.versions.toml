@@ -11,7 +11,7 @@ paperweight = "2.0.0-beta.21"
 protobuf = "4.35.1"
 protoc = "4.35.1"
 inject = "2.0.1"
-commandflow = "0.8.0"
+hx-command = "2.0.0.840aa62"
 invui = "2.5.1"
 hibiscus-commons = "0.9.3"
 placeholderapi = "2.12.3"
@@ -39,8 +39,8 @@ protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "p
 # Inject
 inject = { module = "team.unnamed:inject", version.ref = "inject" }
 
-# Command-Flow
-commandflow-bukkit-commandmap = { module = "team.unnamed:commandflow-bukkit-commandmap", version.ref = "commandflow" }
+# hx-command
+hx-command-paper = { module = "team.hypox.hx-command:paper", version.ref = "hx-command" }
 
 # InvUI
 invui = { module = "xyz.xenondevs.invui:invui", version.ref = "invui" }

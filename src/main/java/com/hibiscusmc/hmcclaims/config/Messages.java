@@ -2,15 +2,18 @@ package com.hibiscusmc.hmcclaims.config;
 
 import com.hibiscusmc.hmcclaims.util.MapUtil;
 import lombok.Getter;
+import team.hypox.config.core.ConfigValue;
 import team.hypox.config.core.annotation.Config;
 import team.hypox.config.core.annotation.Key;
+import team.hypox.config.core.annotation.Migration;
 import team.hypox.config.core.annotation.Section;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Getter
-@Config
+@Config(version = 2)
 @SuppressWarnings({"FieldMayBeFinal"})
 public class Messages {
 
@@ -30,6 +33,12 @@ public class Messages {
     private Dialogs dialogs = new Dialogs();
 
     private Inputs inputs = new Inputs();
+
+    @Migration(2)
+    static void toV2(ConfigValue root) {
+        root.at("commands", "usage").remove();
+        root.at("commands", "invalid-argument").remove();
+    }
 
     @Getter
     @Section
@@ -289,10 +298,6 @@ public class Messages {
 
         private String noPermission = "<prefix><red>No permissions.";
 
-        private String usage = "<prefix><gray>Command usage: <white>/<command> <usage>";
-
-        private String invalidArgument = "<prefix><red>Invalid argument provided!";
-
         private String missingPlayer = "<prefix><red>You need to specify a player!";
 
         private String playerNotFound = "<prefix><red>Player not found";
@@ -300,6 +305,8 @@ public class Messages {
         private String notYourClaim = "<prefix><red>This is not your claim!";
 
         private String notInClaim = "<prefix><red>You're not standing in a claim!";
+
+        private Map<String, String> framework = new HashMap<>();
 
         private ClaimBlocks claimBlocks = new ClaimBlocks();
 

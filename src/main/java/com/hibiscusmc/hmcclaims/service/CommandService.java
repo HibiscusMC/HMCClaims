@@ -1,28 +1,23 @@
 package com.hibiscusmc.hmcclaims.service;
 
-import com.hibiscusmc.hmcclaims.command.argument.CommandArgumentImpl;
-import com.hibiscusmc.hmcclaims.config.Messages;
-import com.hibiscusmc.hmcclaims.util.TextUtil;
-import org.bukkit.command.CommandSender;
-import team.hypox.config.core.ConfigHolder;
-import team.unnamed.commandflow.CommandManager;
-import team.unnamed.commandflow.annotated.AnnotatedCommandTreeBuilder;
-import team.unnamed.commandflow.annotated.CommandClass;
-import team.unnamed.commandflow.annotated.part.PartInjector;
-import team.unnamed.commandflow.annotated.part.defaults.DefaultsModule;
-import team.unnamed.commandflow.bukkit.BukkitMapCommandManager;
-import team.unnamed.commandflow.bukkit.factory.BukkitModule;
-import team.unnamed.commandflow.command.Command;
-import team.unnamed.commandflow.exception.ArgumentParseException;
-import team.unnamed.commandflow.exception.CommandUsage;
-import team.unnamed.commandflow.exception.NoPermissionsException;
+import com.hibiscusmc.hmcclaims.claim.ClaimMember;
+import com.hibiscusmc.hmcclaims.command.CommandClass;
+import com.hibiscusmc.hmcclaims.command.CommandMessages;
+import com.hibiscusmc.hmcclaims.command.argument.ClaimMemberParser;
+import com.hibiscusmc.hmcclaims.command.argument.Member;
+import com.hibiscusmc.hmcclaims.command.argument.PlayerName;
+import com.hibiscusmc.hmcclaims.command.argument.PlayerNameParser;
+import org.bukkit.plugin.Plugin;
+import team.hypox.command.paper.PaperCommandManager;
 import team.unnamed.inject.Inject;
 import team.unnamed.inject.Injector;
 
-import java.util.Map;
 import java.util.Set;
 
 public class CommandService implements Service {
+
+    @Inject
+    private Plugin plugin;
 
     @Inject
     private Injector moduleInjector;
@@ -31,79 +26,26 @@ public class CommandService implements Service {
     private Set<CommandClass> commands;
 
     @Inject
-    private ConfigHolder<Messages> messagesHolder;
+    private CommandMessages commandMessages;
 
     @Inject
-    private TextUtil text;
+    private PlayerNameParser playerNameParser;
+
+    @Inject
+    private ClaimMemberParser claimMemberParser;
 
     @Override
     public void start() {
-        PartInjector injector = PartInjector.create();
-        injector.install(new DefaultsModule());
-        injector.install(new BukkitModule());
-        injector.install(moduleInjector.getInstance(CommandArgumentImpl.class));
-
-        CommandManager manager = new BukkitMapCommandManager("hmcclaims");
-        AnnotatedCommandTreeBuilder treeBuilder = AnnotatedCommandTreeBuilder.create(injector);
-
-        manager.getErrorHandler().addExceptionHandler(CommandUsage.class, (namespace, part) -> {
-            Messages messages = messagesHolder.get();
-
-            CommandSender sender = namespace.getObject(CommandSender.class, "sender");
-            String label = namespace.getObject(String.class, "label");
-            Command command = part.getCommand();
-
-            text.send(sender, messages.commands().usage(), Map.of(
-                    "command", label,
-                    "usage", TextUtil.unparse(command.getUsage())
-            ));
-
-            return true;
-        });
-
-        manager.getErrorHandler().addExceptionHandler(NoPermissionsException.class, (namespace, error) -> {
-            Messages messages = messagesHolder.get();
-
-            CommandSender sender = namespace.getObject(CommandSender.class, "sender");
-
-            text.send(sender, messages.commands().noPermission());
-
-            return true;
-        });
-
-        manager.getErrorHandler().addExceptionHandler(ArgumentParseException.class, (namespace, error) -> {
-            Messages messages = messagesHolder.get();
-
-            CommandSender sender = namespace.getObject(CommandSender.class, "sender");
-            String message = error.getMessage() == null ? "" : error.getMessage();
-            int keyStart = message.indexOf("translatable:");
-
-            if (keyStart != -1) {
-                message = message.substring(keyStart + "translatable:".length())
-                        .trim();
-
-                if (message.endsWith("%")) {
-                    message = message.substring(0, message.length() - 1);
-                }
-            }
-
-            switch (message.toLowerCase()) {
-                case "player.offline": {
-                    text.send(sender, messages.commands().playerNotFound());
-                    break;
-                }
-
-                default: {
-                    text.send(sender, messages.commands().invalidArgument());
-                    break;
-                }
-            }
-
-            return true;
-        });
+        PaperCommandManager manager = PaperCommandManager.builder(plugin)
+                .messages(commandMessages)
+                .instances(moduleInjector::getInstance)
+                .arguments(registry -> registry
+                        .bindQualifiedParser(String.class, PlayerName.class, playerNameParser)
+                        .bindQualifiedParser(ClaimMember.class, Member.class, claimMemberParser))
+                .build();
 
         for (CommandClass command : commands) {
-            manager.registerCommands(treeBuilder.fromClass(command));
+            manager.registerAnnotated(command);
         }
     }
 

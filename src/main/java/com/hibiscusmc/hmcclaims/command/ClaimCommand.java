@@ -21,11 +21,9 @@ import com.hibiscusmc.hmcclaims.user.PlayerResolver;
 import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
 import org.bukkit.entity.Player;
+import team.hypox.command.core.annotation.Command;
+import team.hypox.command.core.annotation.Sender;
 import team.hypox.config.core.ConfigHolder;
-import team.unnamed.commandflow.annotated.CommandClass;
-import team.unnamed.commandflow.annotated.annotation.Command;
-import team.unnamed.commandflow.annotated.annotation.Sender;
-import team.unnamed.commandflow.annotated.annotation.Usage;
 import team.unnamed.inject.Inject;
 
 import java.util.Map;
@@ -60,7 +58,12 @@ public class ClaimCommand implements CommandClass {
     @Inject
     private TextUtil text;
 
-    @Command(names = {"", "info"})
+    @Command
+    public void root(@Sender Player sender) {
+        info(sender);
+    }
+
+    @Command(names = {"info"})
     public void info(@Sender Player sender) {
         Messages messages = messagesHolder.get();
 
@@ -101,7 +104,6 @@ public class ClaimCommand implements CommandClass {
     }
 
     @Command(names = {"expand"}, permission = "hmcclaims.commands.claim.expand")
-    @Usage("<amount>")
     public void expand(@Sender Player sender, int amount) {
         Messages messages = messagesHolder.get();
 
@@ -127,7 +129,6 @@ public class ClaimCommand implements CommandClass {
     }
 
     @Command(names = {"add", "trust"})
-    @Usage("<player>")
     public void add(@Sender Player sender, @PlayerName String playerName) {
         Messages messages = messagesHolder.get();
 
@@ -176,7 +177,6 @@ public class ClaimCommand implements CommandClass {
     }
 
     @Command(names = {"remove", "untrust"}, permission = "hmcclaims.commands.claim.remove")
-    @Usage("<claim member>")
     public void remove(@Sender Player sender, @Member ClaimMember member) {
         Messages messages = messagesHolder.get();
 
@@ -185,16 +185,6 @@ public class ClaimCommand implements CommandClass {
 
         if (claim == null) {
             text.send(sender, messages.commands().notInClaim());
-            return;
-        }
-
-        if (!access.canOpen(sender, claim)) {
-            text.send(sender, messages.commands().notYourClaim());
-            return;
-        }
-
-        if (member == null) {
-            text.send(sender, messages.claims().playerNotMember());
             return;
         }
 

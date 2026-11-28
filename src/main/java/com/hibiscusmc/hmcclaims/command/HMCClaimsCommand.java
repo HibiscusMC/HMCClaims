@@ -13,10 +13,9 @@ import com.hibiscusmc.hmcclaims.util.Logger;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import team.hypox.command.core.annotation.Command;
+import team.hypox.command.core.annotation.Sender;
 import team.hypox.config.core.ConfigHolder;
-import team.unnamed.commandflow.annotated.CommandClass;
-import team.unnamed.commandflow.annotated.annotation.Command;
-import team.unnamed.commandflow.annotated.annotation.Sender;
 import team.unnamed.inject.Inject;
 
 import java.util.Set;
@@ -49,7 +48,7 @@ public class HMCClaimsCommand implements CommandClass {
     private TextUtil text;
 
     @Command(names = "reload", permission = "hmcclaims.commands.admin.reload")
-    public void reload(CommandSender sender) {
+    public void reload(@Sender CommandSender sender) {
         for (Service service : services) {
             service.reload();
         }

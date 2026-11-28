@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Utility for parsing and sending messages using the MiniMessage format.
@@ -408,34 +407,6 @@ public class TextUtil {
         });
 
         return stack;
-    }
-
-    /**
-     * Converts a list of {@link Component}s back into a MiniMessage string.
-     */
-    @NotNull
-    @Contract(value = "_ -> new", pure = true)
-    public static List<String> unparse(@NotNull List<Component> list) {
-        return list.stream().map(TextUtil::unparse).collect(Collectors.toList());
-    }
-
-    /**
-     * Converts a {@link Component} back into a MiniMessage string.
-     */
-    @NotNull
-    @Contract(value = "_ -> new", pure = true)
-    public static String unparse(Component component) {
-        if (component == null) {
-            return "";
-        }
-
-        String serialized = MINI_MESSAGE.serialize(component);
-
-        if (serialized.startsWith("<!italic>")) {
-            serialized = serialized.substring(9);
-        }
-
-        return serialized;
     }
 
     /**
