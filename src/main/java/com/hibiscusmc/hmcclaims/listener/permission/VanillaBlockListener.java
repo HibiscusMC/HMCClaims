@@ -180,6 +180,7 @@ public class VanillaBlockListener implements Listener {
 
         if (item != null && isAllowedPlacement(claim, player, item.getType())) {
             event.setUseInteractedBlock(Event.Result.DENY);
+            event.setUseItemInHand(Event.Result.ALLOW);
             return;
         }
 
@@ -267,6 +268,7 @@ public class VanillaBlockListener implements Listener {
         ItemStack item = event.getItem();
         if (item != null && isAllowedPlacement(claim, player, item.getType())) {
             event.setUseInteractedBlock(Event.Result.DENY);
+            event.setUseItemInHand(Event.Result.ALLOW);
             return;
         }
 
