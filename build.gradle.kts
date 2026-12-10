@@ -21,11 +21,6 @@ repositories {
 
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.extendedclip.com/releases/")
-    mavenLocal {
-        content {
-            includeGroup("xyz.xenondevs.invui")
-        }
-    }
     maven("https://repo.xenondevs.xyz/releases")
     maven("https://repo.opencollab.dev/main/")
     maven("https://jitpack.io")
