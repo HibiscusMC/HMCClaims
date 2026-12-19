@@ -48,6 +48,8 @@ public class Messages {
 
         private String ownedBy = "<prefix><gray>Claim <#d24c9f><name> <gray>is owned by <#d24c9f><owner>";
 
+        private String notClaimed = "<prefix><gray>This land isn't claimed.";
+
         private String created = "<prefix><gray>The claim <#d24c9f><name> <gray>has been created! Price: <#d24c9f><price>";
 
         private String resized = "<prefix><gray>The claim <#d24c9f><name> <gray>has been resized! Price: <#d24c9f><price>";

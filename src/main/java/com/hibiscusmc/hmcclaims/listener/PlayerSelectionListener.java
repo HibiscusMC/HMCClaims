@@ -19,6 +19,7 @@ import com.hibiscusmc.hmcclaims.user.UserManager;
 import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -84,6 +85,27 @@ public class PlayerSelectionListener implements Listener {
         }
 
         Action action = event.getAction();
+        Player player = event.getPlayer();
+        ItemStack itemInHand = event.getItem();
+
+        Settings settings = settingsHolder.get();
+        Messages messages = messagesHolder.get();
+
+        if (action.isRightClick() && selectionManager.isInspectionTool(itemInHand) && !isValidTool(itemInHand)) {
+            event.setCancelled(true);
+
+            Block clicked = event.getClickedBlock();
+            Location location = action == Action.RIGHT_CLICK_BLOCK && clicked != null
+                    ? clicked.getLocation()
+                    : player.getLocation();
+
+            if (!inspectClaimsAt(player, location)) {
+                text.send(player, messages.claims().notClaimed());
+            }
+
+            return;
+        }
+
         if (action != Action.RIGHT_CLICK_BLOCK && action != Action.LEFT_CLICK_BLOCK) {
             return;
         }
@@ -93,38 +115,12 @@ public class PlayerSelectionListener implements Listener {
             return;
         }
 
-        Settings settings = settingsHolder.get();
-        Messages messages = messagesHolder.get();
-
-        Player player = event.getPlayer();
-        ItemStack itemInHand = event.getItem();
         if (itemInHand == null || itemInHand.getType() == Material.AIR) {
-            if (!player.isSneaking()) {
+            if (!player.isSneaking() || !settings.inspection().emptyHand()) {
                 return;
             }
 
-            List<Claim> claims = claimManager.getClaimsAt(block.getLocation());
-            if (claims.isEmpty()) {
-                return;
-            }
-
-            for (Claim claim : claims) {
-                if (claims.size() == 1 || claim.main() != null) {
-                    String ownerName = ownerName(claim);
-
-                    text.send(player, messages.claims().ownedBy(), Map.of(
-                            "name", claim.name(),
-                            "owner", ownerName
-                    ));
-                }
-
-                if (claim.owner().equals(player.getUniqueId())) {
-                    marker.mark(player, claim.region().getLCornerBlocks(), claim.main() != null ? MarkType.INSPECT_SUB : MarkType.INSPECT, TimeUnit.SECONDS.toMillis(5));
-                } else {
-                    marker.mark(player, claim.region().getLCornerBlocks(), claim.main() != null ? MarkType.INSPECT_SUB_OTHER : MarkType.INSPECT_OTHER, TimeUnit.SECONDS.toMillis(5));
-                }
-            }
-
+            inspectClaimsAt(player, block.getLocation());
             return;
         }
 
@@ -397,6 +393,34 @@ public class PlayerSelectionListener implements Listener {
             selectionManager.destroySelection(player);
             text.send(player, messagesHolder.get().claims().selecting().selectionRemoved());
         }
+    }
+
+    private boolean inspectClaimsAt(Player player, Location location) {
+        List<Claim> claims = claimManager.getClaimsAt(location);
+        if (claims.isEmpty()) {
+            return false;
+        }
+
+        Messages messages = messagesHolder.get();
+
+        for (Claim claim : claims) {
+            if (claims.size() == 1 || claim.main() != null) {
+                String ownerName = ownerName(claim);
+
+                text.send(player, messages.claims().ownedBy(), Map.of(
+                        "name", claim.name(),
+                        "owner", ownerName
+                ));
+            }
+
+            if (claim.owner().equals(player.getUniqueId())) {
+                marker.mark(player, claim.region().getLCornerBlocks(), claim.main() != null ? MarkType.INSPECT_SUB : MarkType.INSPECT, TimeUnit.SECONDS.toMillis(5));
+            } else {
+                marker.mark(player, claim.region().getLCornerBlocks(), claim.main() != null ? MarkType.INSPECT_SUB_OTHER : MarkType.INSPECT_OTHER, TimeUnit.SECONDS.toMillis(5));
+            }
+        }
+
+        return true;
     }
 
     private String ownerName(@NotNull Claim claim) {

@@ -25,9 +25,11 @@ import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 import team.unnamed.inject.Singleton;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -46,10 +48,8 @@ public class SelectionManager {
 
     private ResizeDisplayTask displayTask;
 
-    private volatile ToolKey toolKey;
-
-    private record ToolKey(ConfigItem item, String value) {
-    }
+    private final Map<ConfigItem, String> toolIds
+            = Collections.synchronizedMap(new WeakHashMap<>());
 
     @Inject
     private Plugin plugin;
@@ -412,24 +412,35 @@ public class SelectionManager {
      * @return {@code true} if the item is the configured claiming tool.
      */
     public boolean isClaimTool(@Nullable ItemStack tool) {
-        if (tool == null || tool.getType() == Material.AIR) {
+        Settings.Claiming claiming = settingsHolder.get().claiming();
+
+        return matchesConfiguredItem(tool, claiming.claimTool(), claiming.claimToolStrict());
+    }
+
+    /**
+     * Checks if the item stack is a valid inspection tool.
+     *
+     * @param tool The item to check.
+     * @return {@code true} if the item is the configured inspection tool.
+     */
+    public boolean isInspectionTool(@Nullable ItemStack tool) {
+        Settings.Inspection inspection = settingsHolder.get().inspection();
+
+        return matchesConfiguredItem(tool, inspection.tool(), inspection.toolStrict());
+    }
+
+    private boolean matchesConfiguredItem(@Nullable ItemStack item, ConfigItem configured, boolean strict) {
+        if (item == null || item.getType() == Material.AIR) {
             return false;
         }
 
-        Settings.Claiming claiming = settingsHolder.get().claiming();
-        ConfigItem configured = claiming.claimTool();
-
-        if (claiming.claimToolStrict()) {
-            return tool.isSimilar(configured.stack());
+        if (strict) {
+            return item.isSimilar(configured.stack());
         }
 
-        ToolKey key = toolKey;
-        if (key == null || key.item() != configured) {
-            key = new ToolKey(configured, Hooks.getStringItem(configured.stack()));
-            toolKey = key;
-        }
+        String configuredId = toolIds.computeIfAbsent(configured, c -> Hooks.getStringItem(c.stack()));
 
-        return Hooks.getStringItem(tool).equalsIgnoreCase(key.value());
+        return Hooks.getStringItem(item).equalsIgnoreCase(configuredId);
     }
 
     /**

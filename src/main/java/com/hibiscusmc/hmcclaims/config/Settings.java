@@ -119,6 +119,8 @@ public class Settings {
 
     private Claiming claiming = new Claiming();
 
+    private Inspection inspection = new Inspection();
+
     @Comment("Where players are sent when they're banned or locked out of the claim they're in. Leave the world empty to use the spawn of the world they're in.")
     private EjectLocation ejectLocation = new EjectLocation();
 
@@ -169,6 +171,20 @@ public class Settings {
     private Guis guis = new Guis();
 
     private Forms forms = new Forms();
+
+    @Getter
+    @Section
+    public static class Inspection {
+
+        @Comment("Right click with this to see the claim you're standing on, or the claim of the block you click")
+        private ConfigItem tool = ConfigItem.of(Material.STICK);
+
+        @Comment("If the item should be strictly the same as the set in the config")
+        private boolean toolStrict = true;
+
+        @Comment("Lets players inspect a claim by sneaking and right clicking a block with an empty hand")
+        private boolean emptyHand = true;
+    }
 
     @Getter
     @Section
