@@ -150,6 +150,22 @@ public class Settings {
 
         @Comment("If the item should be strictly the same as the set in the config")
         private boolean claimToolStrict = true;
+
+        @Comment("Keeps claims of different owners apart. The gap is the longest side of the larger claim times the multiplier.")
+        private Distance distance = new Distance();
+
+        @Getter
+        @Section
+        @SuppressWarnings({"FieldMayBeFinal"})
+        public static class Distance {
+
+            private boolean enabled = true;
+
+            private double multiplier = 2.0;
+
+            @Comment("The gap never goes above this many blocks. Can't be set above 1000.")
+            private int maxDistance = 1000;
+        }
     }
 
     @Comment("Aliases for worlds to display in different areas of the plugin")

@@ -4,9 +4,12 @@ import com.hibiscusmc.hmcclaims.api.event.ClaimCreateEvent;
 import com.hibiscusmc.hmcclaims.api.event.ClaimDeleteEvent;
 import com.hibiscusmc.hmcclaims.api.event.PreClaimCreateEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
+import com.hibiscusmc.hmcclaims.claim.ClaimDistanceCheck;
+import com.hibiscusmc.hmcclaims.claim.ClaimDistanceNotifier;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.ClaimRegion;
+import com.hibiscusmc.hmcclaims.claim.NearbyClaim;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.marker.BlockMarker;
@@ -56,6 +59,9 @@ public class PlayerSelectionListener implements Listener {
 
     @Inject
     private ClaimManager claimManager;
+
+    @Inject
+    private ClaimDistanceNotifier distanceNotifier;
 
     @Inject
     private UserManager userManager;
@@ -173,6 +179,25 @@ public class PlayerSelectionListener implements Listener {
         }
 
         Claim resizingClaim = selection.resizingClaim();
+        List<NearbyClaim> tolerated = List.of();
+
+        if (selection.main() == null) {
+            int distance;
+
+            if (resizingClaim == null) {
+                distance = claimManager.largestRequiredDistance(claimManager.findTooCloseClaims(region, player.getUniqueId(), null));
+            } else {
+                ClaimDistanceCheck check = claimManager.checkResizeDistance(region, player.getUniqueId(), resizingClaim);
+
+                distance = check.refusedDistance();
+                tolerated = check.tolerated();
+            }
+
+            if (distance > 0) {
+                text.send(player, messages.claims().selecting().claimTooClose(), Map.of("distance", distance + ""));
+                return;
+            }
+        }
 
         if (selection.main() == null) {
             long surfaceArea = region.getSurfaceArea();
@@ -199,6 +224,7 @@ public class PlayerSelectionListener implements Listener {
             ));
 
             marker.mark(player, claim.region().getLCornerBlocks(), MarkType.CREATE, TimeUnit.SECONDS.toMillis(10));
+            distanceNotifier.notifyTolerated(player, tolerated);
         } else {
             Claim claim = createOrUpdateClaim(player, user, selection, region, resizingClaim);
             if (claim == null) {

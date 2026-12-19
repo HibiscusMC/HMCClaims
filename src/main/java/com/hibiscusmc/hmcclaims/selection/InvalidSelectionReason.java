@@ -13,6 +13,11 @@ public enum InvalidSelectionReason {
     OVERLAPPING,
 
     /**
+     * The selection is closer to another owner's claim than the configured minimum distance.
+     */
+    TOO_CLOSE,
+
+    /**
      * The selection area does not meet the minimum size requirements
      * defined in the plugin configuration.
      */

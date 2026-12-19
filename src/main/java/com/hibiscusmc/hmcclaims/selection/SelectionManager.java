@@ -3,6 +3,7 @@ package com.hibiscusmc.hmcclaims.selection;
 import com.hibiscusmc.hmcclaims.claim.Claim;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimRegion;
+import com.hibiscusmc.hmcclaims.claim.NearbyClaim;
 import com.hibiscusmc.hmcclaims.config.ConfigItem;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.Settings;
@@ -214,6 +215,13 @@ public class SelectionManager {
             }
             case OVERLAPPING -> {
                 text.send(player, messages.claims().selecting().claimOverlaps());
+                return;
+            }
+            case TOO_CLOSE -> {
+                List<NearbyClaim> nearby = claimManager.findTooCloseClaims(previewRegion(selection, blockSelection, location), player.getUniqueId(), null);
+                int distance = claimManager.largestRequiredDistance(nearby);
+
+                text.send(player, messages.claims().selecting().claimTooClose(), Map.of("distance", distance + ""));
                 return;
             }
             case NONE -> {
@@ -511,20 +519,32 @@ public class SelectionManager {
             return InvalidSelectionReason.TOO_SMALL;
         }
 
-        ClaimRegion region = null;
-        if (selection.points().size() == 2) {
-            region = selection.region();
-        } else if (selection.points().size() == 1) {
-            region = new ClaimRegion(location.getWorld().getName(), List.of(
-                    selection.points().getFirst(),
-                    blockSelection
-            ));
-        }
+        ClaimRegion region = previewRegion(selection, blockSelection, location);
 
         if (region != null && claimManager.isOverlapping(region, playerId, selection.main() != null, null)) {
             return InvalidSelectionReason.OVERLAPPING;
         }
 
+        if (region != null && selection.main() == null && !claimManager.findTooCloseClaims(region, playerId, null).isEmpty()) {
+            return InvalidSelectionReason.TOO_CLOSE;
+        }
+
         return InvalidSelectionReason.NONE;
+    }
+
+    @Nullable
+    private ClaimRegion previewRegion(Selection selection, BlockSelection blockSelection, Location location) {
+        if (selection.points().size() == 2) {
+            return selection.region();
+        }
+
+        if (selection.points().size() == 1) {
+            return new ClaimRegion(location.getWorld().getName(), List.of(
+                    selection.points().getFirst(),
+                    blockSelection
+            ));
+        }
+
+        return null;
     }
 }

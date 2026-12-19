@@ -25,6 +25,7 @@ import team.unnamed.inject.Singleton;
 
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -36,6 +37,9 @@ public class ClaimExpander {
 
     @Inject
     private ClaimManager claimManager;
+
+    @Inject
+    private ClaimDistanceNotifier distanceNotifier;
 
     @Inject
     private UserManager userManager;
@@ -61,7 +65,11 @@ public class ClaimExpander {
     private record Problem(String message, Map<String, String> placeholders) {
     }
 
-    private record Plan(ClaimRegion region, long price, Problem problem) {
+    private record Plan(ClaimRegion region, long price, Problem problem, List<NearbyClaim> tolerated) {
+
+        private Plan(ClaimRegion region, long price, Problem problem) {
+            this(region, price, problem, List.of());
+        }
     }
 
     /**
@@ -165,6 +173,7 @@ public class ClaimExpander {
         }
 
         marker.mark(player, claim.region().getLCornerBlocks(), main ? MarkType.CREATE : MarkType.CREATE_SUB, TimeUnit.SECONDS.toMillis(10));
+        distanceNotifier.notifyTolerated(player, plan.tolerated());
     }
 
     private Plan plan(Player player, Claim claim, BlockFace face, int amount) {
@@ -189,6 +198,12 @@ public class ClaimExpander {
             return new Plan(region, 0, null);
         }
 
+        ClaimDistanceCheck distanceCheck = claimManager.checkResizeDistance(region, player.getUniqueId(), claim);
+
+        if (distanceCheck.refusedDistance() > 0) {
+            return new Plan(null, 0, new Problem(messages.selecting().claimTooClose(), Map.of("distance", distanceCheck.refusedDistance() + "")));
+        }
+
         User user = userManager.getUser(player.getUniqueId()).orElse(null);
         if (user == null) {
             return failed(messages.expanding().unavailable());
@@ -201,10 +216,10 @@ public class ClaimExpander {
             return new Plan(region, price, new Problem(messages.selecting().notEnoughClaimBlocks(), Map.of(
                     "required_blocks", price + "",
                     "current_blocks", current + ""
-            )));
+            )), distanceCheck.tolerated());
         }
 
-        return new Plan(region, price, null);
+        return new Plan(region, price, null, distanceCheck.tolerated());
     }
 
     @Nullable

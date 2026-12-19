@@ -11,6 +11,7 @@ import com.hibiscusmc.hmcclaims.claim.setting.SettingHolder;
 import com.hibiscusmc.hmcclaims.claim.setting.SettingRegistry;
 import com.hibiscusmc.hmcclaims.config.ClaimSettings;
 import com.hibiscusmc.hmcclaims.config.Permissions;
+import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.storage.Storage;
 import com.hibiscusmc.hmcclaims.storage.StorageHolder;
 import com.hibiscusmc.hmcclaims.storage.repository.ClaimRepository;
@@ -39,6 +40,7 @@ import team.unnamed.inject.Singleton;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +55,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Singleton
 public class ClaimManager {
+
+    public static final int MAX_CLAIM_DISTANCE = 1000;
 
     /**
      * Spatial index: World Name -> Chunk Key (Long) -> List of Claims in that chunk.
@@ -86,6 +90,9 @@ public class ClaimManager {
 
     @Inject
     private ConfigHolder<ClaimSettings> claimSettingsHolder;
+
+    @Inject
+    private ConfigHolder<Settings> settingsHolder;
 
     @Inject
     private StorageHolder storageHolder;
@@ -649,6 +656,124 @@ public class ClaimManager {
         }
 
         return false;
+    }
+
+    /**
+     * Claims of other owners that the region is closer to than the required distance, loaded or not.
+     */
+    @Contract(pure = true)
+    public @NotNull List<NearbyClaim> findTooCloseClaims(@NotNull ClaimRegion region, @NotNull UUID playerId, @Nullable Claim resizingClaim) {
+        Settings.Claiming.Distance distance = settingsHolder.get().claiming().distance();
+
+        if (!distance.enabled()) {
+            return List.of();
+        }
+
+        int reach = Math.clamp(distance.maxDistance(), 0, MAX_CLAIM_DISTANCE);
+        int minX = (region.minX() - reach) >> 4;
+        int maxX = (region.maxX() + reach) >> 4;
+        int minZ = (region.minZ() - reach) >> 4;
+        int maxZ = (region.maxZ() + reach) >> 4;
+
+        String worldName = region.worldName();
+        Long2ObjectMap<Set<Claim>> worldClaims = worldChunkMaps.get(worldName);
+        int ownSize = longestSide(region.minX(), region.maxX(), region.minZ(), region.maxZ());
+        Map<UUID, NearbyClaim> found = new LinkedHashMap<>();
+
+        for (int cx = minX; cx <= maxX; cx++) {
+            for (int cz = minZ; cz <= maxZ; cz++) {
+                long chunkKey = ChunkUtil.getChunkKey(cx, cz);
+                Set<Claim> claimsInChunk = worldClaims == null ? null : worldClaims.get(chunkKey);
+
+                if (claimsInChunk != null) {
+                    for (Claim existing : claimsInChunk) {
+                        if (existing.main() != null || existing.owner().equals(playerId) || found.containsKey(existing.claimId())) {
+                            continue;
+                        }
+
+                        if (resizingClaim != null && resizingClaim.claimId().equals(existing.claimId())) {
+                            continue;
+                        }
+
+                        ClaimRegion other = existing.region();
+                        int required = requiredGap(distance, ownSize, longestSide(other.minX(), other.maxX(), other.minZ(), other.maxZ()));
+
+                        if (isWithinGap(region, other.minX(), other.maxX(), other.minZ(), other.maxZ(), required)) {
+                            found.put(existing.claimId(), new NearbyClaim(existing.claimId(), existing.owner(), existing.name(), required));
+                        }
+                    }
+                }
+
+                for (RawClaim raw : unloadedClaims.at(worldName, chunkKey)) {
+                    if (raw.parentId() != null || raw.owner().equals(playerId) || found.containsKey(raw.claimId())) {
+                        continue;
+                    }
+
+                    if (resizingClaim != null && resizingClaim.claimId().equals(raw.claimId())) {
+                        continue;
+                    }
+
+                    int required = requiredGap(distance, ownSize, longestSide(raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ()));
+
+                    if (isWithinGap(region, raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ(), required)) {
+                        found.put(raw.claimId(), new NearbyClaim(raw.claimId(), raw.owner(), raw.name(), required));
+                    }
+                }
+            }
+        }
+
+        return List.copyOf(found.values());
+    }
+
+    /**
+     * Largest required distance among the given claims, {@code 0} if there are none.
+     */
+    public int largestRequiredDistance(@NotNull List<NearbyClaim> claims) {
+        return claims.stream().mapToInt(NearbyClaim::requiredDistance).max().orElse(0);
+    }
+
+    /**
+     * Compares a resize against the claim's current position. Neighbours the claim was already too close to
+     * are tolerated, any other conflict refuses the resize.
+     */
+    @Contract(pure = true)
+    public @NotNull ClaimDistanceCheck checkResizeDistance(@NotNull ClaimRegion newRegion, @NotNull UUID playerId, @NotNull Claim resizingClaim) {
+        Set<UUID> alreadyClose = new HashSet<>();
+
+        for (NearbyClaim nearby : findTooCloseClaims(resizingClaim.region(), playerId, resizingClaim)) {
+            alreadyClose.add(nearby.claimId());
+        }
+
+        List<NearbyClaim> refused = new ArrayList<>();
+        List<NearbyClaim> tolerated = new ArrayList<>();
+
+        for (NearbyClaim nearby : findTooCloseClaims(newRegion, playerId, resizingClaim)) {
+            if (alreadyClose.contains(nearby.claimId())) {
+                tolerated.add(nearby);
+            } else {
+                refused.add(nearby);
+            }
+        }
+
+        return new ClaimDistanceCheck(largestRequiredDistance(refused), tolerated);
+    }
+
+    private int longestSide(int minX, int maxX, int minZ, int maxZ) {
+        return Math.max(maxX - minX + 1, maxZ - minZ + 1);
+    }
+
+    private int requiredGap(Settings.Claiming.Distance distance, int sizeA, int sizeB) {
+        int largest = Math.max(sizeA, sizeB);
+        double gap = Math.ceil(largest * distance.multiplier());
+
+        return (int) Math.max(0, Math.min(Math.clamp(distance.maxDistance(), 0, MAX_CLAIM_DISTANCE), gap));
+    }
+
+    private boolean isWithinGap(ClaimRegion region, int minX, int maxX, int minZ, int maxZ, int required) {
+        int gapX = Math.max(0, Math.max(minX - region.maxX() - 1, region.minX() - maxX - 1));
+        int gapZ = Math.max(0, Math.max(minZ - region.maxZ() - 1, region.minZ() - maxZ - 1));
+
+        return gapX < required && gapZ < required;
     }
 
     /**

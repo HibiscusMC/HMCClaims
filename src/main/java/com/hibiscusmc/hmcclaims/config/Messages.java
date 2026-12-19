@@ -203,6 +203,12 @@ public class Messages {
 
             private String claimOverlaps = "<prefix><red>There's already a claim on this area!";
 
+            private String claimTooClose = "<prefix><red>This claim is too close to another claim! <gray>Keep at least <white><distance></white> blocks away.";
+
+            private String claimStillTooClose = "<prefix><yellow>Your claim is still closer than <distance> blocks to another claim.";
+
+            private String neighbourClaimTooClose = "<prefix><yellow><player> has a claim within <distance> blocks of your claim <white><claim></white>.";
+
             private String selectionTooSmall = "<prefix><red>The selected region is too small! <gray>(Should be at least 5x5)";
 
             @Key("not-enough-claimblocks")
