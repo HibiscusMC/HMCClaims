@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractWindCharge;
+import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -18,6 +19,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -33,7 +35,7 @@ import team.unnamed.inject.Inject;
 import java.util.List;
 
 /**
- * Mob & Block Explosions (including their damage to hanging entities and entities), Entity Trampling.
+ * Mob & Block Explosions (including their damage to hanging entities and entities), Entity Trampling, Enderman Griefing.
  * Explosions starting outside a claim never affect it.
  */
 public class VanillaBlockSettingListener implements Listener {
@@ -144,6 +146,26 @@ public class VanillaBlockSettingListener implements Listener {
         }
 
         if (isEnabled(claim, Setting.ENTITY_TRAMPLING)) {
+            return;
+        }
+
+        event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onEndermanChangeBlock(EntityChangeBlockEvent event) {
+        if (!(event.getEntity() instanceof Enderman)) {
+            return;
+        }
+
+        Claim claim = claimManager.getClaimAt(event.getBlock().getLocation())
+                .orElse(null);
+
+        if (claim == null) {
+            return;
+        }
+
+        if (isEnabled(claim, Setting.ENDERMAN_GRIEFING)) {
             return;
         }
 

@@ -10,7 +10,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
 import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.entity.EnderDragon;
-import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.LivingEntity;
@@ -280,8 +279,7 @@ public class BorderProtectionListener implements Listener {
     }
 
     private static boolean isGriefer(Entity entity) {
-        return entity instanceof Enderman
-                || entity instanceof Wither
+        return entity instanceof Wither
                 || entity instanceof EnderDragon
                 || entity instanceof Ravager
                 || entity instanceof Silverfish

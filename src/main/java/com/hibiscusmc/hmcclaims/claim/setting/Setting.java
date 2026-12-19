@@ -36,6 +36,8 @@ public record Setting<T>(Key key, String displayName, String description, Functi
             new Setting<>("block_explosions", "Block Explosions", "If block explosions will damage the claim", Boolean::parseBoolean, true, Material.TNT);
     public final static Setting<Boolean> ENTITY_TRAMPLING =
             new Setting<>("entity_trampling", "Entity Trampling", "If mobs and animals can trample farmland in the claim.", Boolean::parseBoolean, false, Material.LEATHER_BOOTS);
+    public final static Setting<Boolean> ENDERMAN_GRIEFING =
+            new Setting<>("enderman_griefing", "Enderman Griefing", "If endermen can pick up and place blocks in the claim.", Boolean::parseBoolean, false, Material.ENDER_PEARL);
 
     public final static Setting<Boolean> PVP =
             new Setting<>("pvp", "PvP", "If players can attack each other within the claim.", Boolean::parseBoolean, false, Material.DIAMOND_SWORD);
