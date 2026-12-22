@@ -163,8 +163,11 @@ public class Settings {
 
             private double multiplier = 2.0;
 
-            @Comment("The gap never goes above this many blocks. Can't be set above 1000.")
-            private int maxDistance = 1000;
+            @Comment("The gap never goes above this many blocks. Can't be set above 500.")
+            private int maxDistance = 500;
+
+            @Comment("Seconds the owners of nearby claims have to approve a claim that's closer than the gap")
+            private int approvalTimeout = 60;
         }
     }
 

@@ -1,6 +1,7 @@
 package com.hibiscusmc.hmcclaims.selection;
 
 import com.hibiscusmc.hmcclaims.claim.Claim;
+import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimRegion;
 import com.hibiscusmc.hmcclaims.claim.NearbyClaim;
@@ -60,6 +61,10 @@ public class SelectionManager {
 
     @Inject
     private ClaimManager claimManager;
+
+    @Inject
+    private ClaimApprovals approvals;
+
     @Inject
     private UserManager userManager;
 
@@ -151,28 +156,26 @@ public class SelectionManager {
             } else {
                 BlockSelection anchor = selection.points().getFirst();
 
-                int hypMinX = Math.min(anchor.x(), blockSelection.x());
-                int hypMaxX = Math.max(anchor.x(), blockSelection.x());
-                int hypMinZ = Math.min(anchor.z(), blockSelection.z());
-                int hypMaxZ = Math.max(anchor.z(), blockSelection.z());
-
-                if ((hypMinX > originalRegion.minX() ||
-                        hypMaxX < originalRegion.maxX() ||
-                        hypMinZ > originalRegion.minZ() ||
-                        hypMaxZ < originalRegion.maxZ())) {
-                    text.send(player, messages.claims().resizing().encloseClaimBoundaries());
+                if (selection.isTooSmall(blockSelection)) {
+                    text.send(player, messages.claims().selecting().selectionTooSmall());
                     return;
                 }
 
-                if (originalMainRegion != null && (hypMinX < originalMainRegion.minX() ||
-                        hypMaxX > originalMainRegion.maxX() ||
-                        hypMinZ < originalMainRegion.minZ() ||
-                        hypMaxZ > originalMainRegion.maxZ())) {
+                ClaimRegion resizedRegion = new ClaimRegion(originalRegion.worldName(), List.of(anchor, blockSelection));
+
+                boolean leavesSubClaimOutside = resizingClaim.subClaims().stream()
+                        .anyMatch(subClaim -> !resizedRegion.enclosesRegion(subClaim.region()));
+                if (leavesSubClaimOutside) {
+                    text.send(player, messages.claims().resizing().subClaimsOutside());
+                    return;
+                }
+
+                if (originalMainRegion != null && !originalMainRegion.enclosesRegion(resizedRegion)) {
                     text.send(player, messages.claims().resizing().withinMainClaim());
                     return;
                 }
 
-                if (claim != null && claim.main() != null && !claim.claimId().equals(resizingClaim.claimId())) {
+                if (resizingClaim.main() != null && claim != null && claim.main() != null && !claim.claimId().equals(resizingClaim.claimId())) {
                     text.send(player, messages.claims().resizing().subWithinSub());
                     return;
                 }
@@ -207,7 +210,12 @@ public class SelectionManager {
             return;
         }
 
-        InvalidSelectionReason reason = validateSelection(player.getUniqueId(), selection, blockSelection, location);
+        ClaimRegion preview = previewRegion(selection, blockSelection, location);
+        List<NearbyClaim> nearby = preview == null || selection.main() != null
+                ? List.of()
+                : claimManager.findTooCloseClaims(preview, player.getUniqueId(), null);
+
+        InvalidSelectionReason reason = validateSelection(player.getUniqueId(), selection, blockSelection, preview, nearby);
         switch (reason) {
             case TOO_SMALL -> {
                 text.send(player, messages.claims().selecting().selectionTooSmall());
@@ -218,10 +226,9 @@ public class SelectionManager {
                 return;
             }
             case TOO_CLOSE -> {
-                List<NearbyClaim> nearby = claimManager.findTooCloseClaims(previewRegion(selection, blockSelection, location), player.getUniqueId(), null);
                 int distance = claimManager.largestRequiredDistance(nearby);
 
-                text.send(player, messages.claims().selecting().claimTooClose(), Map.of("distance", distance + ""));
+                text.send(player, messages.claims().selecting().claimTooCloseOffline(), Map.of("distance", distance + ""));
                 return;
             }
             case NONE -> {
@@ -237,6 +244,11 @@ public class SelectionManager {
             text.send(player, messages.claims().selecting().firstSelection(), locationPlaceholder);
         } else {
             text.send(player, messages.claims().selecting().secondSelection(), locationPlaceholder);
+
+            if (!nearby.isEmpty()) {
+                int distance = claimManager.largestRequiredDistance(nearby);
+                text.send(player, messages.claims().selecting().needsApproval(), Map.of("distance", distance + ""));
+            }
         }
     }
 
@@ -514,18 +526,17 @@ public class SelectionManager {
      *
      * @return The {@link InvalidSelectionReason} describing the failure, or {@code NONE} if valid.
      */
-    private InvalidSelectionReason validateSelection(UUID playerId, Selection selection, BlockSelection blockSelection, Location location) {
+    private InvalidSelectionReason validateSelection(UUID playerId, Selection selection, BlockSelection blockSelection,
+                                                     @Nullable ClaimRegion region, List<NearbyClaim> nearby) {
         if (selection.isTooSmall(blockSelection)) {
             return InvalidSelectionReason.TOO_SMALL;
         }
-
-        ClaimRegion region = previewRegion(selection, blockSelection, location);
 
         if (region != null && claimManager.isOverlapping(region, playerId, selection.main() != null, null)) {
             return InvalidSelectionReason.OVERLAPPING;
         }
 
-        if (region != null && selection.main() == null && !claimManager.findTooCloseClaims(region, playerId, null).isEmpty()) {
+        if (approvals.hasOfflineOwner(nearby)) {
             return InvalidSelectionReason.TOO_CLOSE;
         }
 
@@ -534,17 +545,13 @@ public class SelectionManager {
 
     @Nullable
     private ClaimRegion previewRegion(Selection selection, BlockSelection blockSelection, Location location) {
-        if (selection.points().size() == 2) {
-            return selection.region();
+        if (selection.points().isEmpty()) {
+            return null;
         }
 
-        if (selection.points().size() == 1) {
-            return new ClaimRegion(location.getWorld().getName(), List.of(
-                    selection.points().getFirst(),
-                    blockSelection
-            ));
-        }
-
-        return null;
+        return new ClaimRegion(location.getWorld().getName(), List.of(
+                selection.points().getLast(),
+                blockSelection
+        ));
     }
 }

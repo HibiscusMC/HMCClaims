@@ -39,6 +39,7 @@ import team.unnamed.inject.Singleton;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -56,7 +57,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Singleton
 public class ClaimManager {
 
-    public static final int MAX_CLAIM_DISTANCE = 1000;
+    public static final int MAX_CLAIM_DISTANCE = 500;
 
     /**
      * Spatial index: World Name -> Chunk Key (Long) -> List of Claims in that chunk.
@@ -698,8 +699,10 @@ public class ClaimManager {
                         ClaimRegion other = existing.region();
                         int required = requiredGap(distance, ownSize, longestSide(other.minX(), other.maxX(), other.minZ(), other.maxZ()));
 
-                        if (isWithinGap(region, other.minX(), other.maxX(), other.minZ(), other.maxZ(), required)) {
-                            found.put(existing.claimId(), new NearbyClaim(existing.claimId(), existing.owner(), existing.name(), required));
+                        int gap = measureGap(region, other.minX(), other.maxX(), other.minZ(), other.maxZ());
+
+                        if (gap < required) {
+                            found.put(existing.claimId(), new NearbyClaim(existing.claimId(), existing.owner(), existing.name(), gap, required));
                         }
                     }
                 }
@@ -714,9 +717,10 @@ public class ClaimManager {
                     }
 
                     int required = requiredGap(distance, ownSize, longestSide(raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ()));
+                    int gap = measureGap(region, raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ());
 
-                    if (isWithinGap(region, raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ(), required)) {
-                        found.put(raw.claimId(), new NearbyClaim(raw.claimId(), raw.owner(), raw.name(), required));
+                    if (gap < required) {
+                        found.put(raw.claimId(), new NearbyClaim(raw.claimId(), raw.owner(), raw.name(), gap, required));
                     }
                 }
             }
@@ -734,28 +738,30 @@ public class ClaimManager {
 
     /**
      * Compares a resize against the claim's current position. Neighbours the claim was already too close to
-     * are tolerated, any other conflict refuses the resize.
+     * are tolerated as long as it doesn't get closer to them, any other conflict is refused unless its owner approves it.
      */
     @Contract(pure = true)
     public @NotNull ClaimDistanceCheck checkResizeDistance(@NotNull ClaimRegion newRegion, @NotNull UUID playerId, @NotNull Claim resizingClaim) {
-        Set<UUID> alreadyClose = new HashSet<>();
+        Map<UUID, Integer> currentDistances = new HashMap<>();
 
         for (NearbyClaim nearby : findTooCloseClaims(resizingClaim.region(), playerId, resizingClaim)) {
-            alreadyClose.add(nearby.claimId());
+            currentDistances.put(nearby.claimId(), nearby.distance());
         }
 
         List<NearbyClaim> refused = new ArrayList<>();
         List<NearbyClaim> tolerated = new ArrayList<>();
 
         for (NearbyClaim nearby : findTooCloseClaims(newRegion, playerId, resizingClaim)) {
-            if (alreadyClose.contains(nearby.claimId())) {
+            Integer currentDistance = currentDistances.get(nearby.claimId());
+
+            if (currentDistance != null && nearby.distance() >= currentDistance) {
                 tolerated.add(nearby);
             } else {
                 refused.add(nearby);
             }
         }
 
-        return new ClaimDistanceCheck(largestRequiredDistance(refused), tolerated);
+        return new ClaimDistanceCheck(refused, tolerated);
     }
 
     private int longestSide(int minX, int maxX, int minZ, int maxZ) {
@@ -769,11 +775,11 @@ public class ClaimManager {
         return (int) Math.max(0, Math.min(Math.clamp(distance.maxDistance(), 0, MAX_CLAIM_DISTANCE), gap));
     }
 
-    private boolean isWithinGap(ClaimRegion region, int minX, int maxX, int minZ, int maxZ, int required) {
+    private int measureGap(ClaimRegion region, int minX, int maxX, int minZ, int maxZ) {
         int gapX = Math.max(0, Math.max(minX - region.maxX() - 1, region.minX() - maxX - 1));
         int gapZ = Math.max(0, Math.max(minZ - region.maxZ() - 1, region.minZ() - maxZ - 1));
 
-        return gapX < required && gapZ < required;
+        return Math.max(gapX, gapZ);
     }
 
     /**

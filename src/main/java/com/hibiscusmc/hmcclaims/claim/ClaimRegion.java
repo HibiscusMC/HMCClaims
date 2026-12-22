@@ -175,6 +175,14 @@ public class ClaimRegion {
     }
 
     /**
+     * Whether the X/Z bounds of the other region are within this one's. Worlds aren't compared.
+     */
+    @Contract(pure = true)
+    public boolean enclosesRegion(@NotNull ClaimRegion other) {
+        return other.minX >= minX && other.maxX <= maxX && other.minZ >= minZ && other.maxZ <= maxZ;
+    }
+
+    /**
      * Calculates the total 2D area (X * Z) of the region.
      *
      * @return Total surface blocks.

@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 @Getter
-@Config(version = 2)
+@Config(version = 3)
 @SuppressWarnings({"FieldMayBeFinal"})
 public class Messages {
 
@@ -40,6 +40,11 @@ public class Messages {
         root.at("commands", "invalid-argument").remove();
     }
 
+    @Migration(3)
+    static void toV3(ConfigValue root) {
+        root.at("claims", "resizing", "enclose-claim-boundaries").remove();
+    }
+
     @Getter
     @Section
     public static class Claims {
@@ -53,6 +58,8 @@ public class Messages {
         private String created = "<prefix><gray>The claim <#d24c9f><name> <gray>has been created! Price: <#d24c9f><price>";
 
         private String resized = "<prefix><gray>The claim <#d24c9f><name> <gray>has been resized! Price: <#d24c9f><price>";
+
+        private String shrunk = "<prefix><gray>The claim <#d24c9f><name> <gray>has been resized! Refunded: <#d24c9f><refund>";
 
         private String deleted = "<prefix><green>Claim <white><claim_name></white> deleted successfully!";
 
@@ -110,6 +117,8 @@ public class Messages {
         private Resizing resizing = new Resizing();
 
         private Expanding expanding = new Expanding();
+
+        private Approval approval = new Approval();
 
         @Getter
         @Section
@@ -205,6 +214,10 @@ public class Messages {
 
             private String claimTooClose = "<prefix><red>This claim is too close to another claim! <gray>Keep at least <white><distance></white> blocks away.";
 
+            private String claimTooCloseOffline = "<prefix><red>This claim is too close to another claim! <gray>Its owner must be online to approve it, or keep at least <white><distance></white> blocks away.";
+
+            private String needsApproval = "<prefix><yellow>This is within <distance> blocks of another claim, its owner will have to approve it.";
+
             private String claimStillTooClose = "<prefix><yellow>Your claim is still closer than <distance> blocks to another claim.";
 
             private String neighbourClaimTooClose = "<prefix><yellow><player> has a claim within <distance> blocks of your claim <white><claim></white>.";
@@ -249,11 +262,40 @@ public class Messages {
 
         @Getter
         @Section
+        public static class Approval {
+
+            private String request = """
+                    <prefix><gray><white><player></white> wants to claim land within <white><distance></white> blocks of your claim <white><claim></white>.
+                    <approve> <deny> <gray>or type <white>/claim approve <player>""";
+
+            private String approveButton = "<green>[Approve]";
+
+            private String denyButton = "<red>[Deny]";
+
+            private String requested = "<prefix><gray>Waiting for the owners of the nearby claims to approve... <white>(<seconds>s)";
+
+            private String alreadyPending = "<prefix><red>You're already waiting for an approval!";
+
+            private String approved = "<prefix><green>You approved the claim of <white><player></white>.";
+
+            private String denied = "<prefix><gray>You denied the claim of <white><player></white>.";
+
+            private String requestDenied = "<prefix><red><white><player></white> denied your claim.";
+
+            private String expired = "<prefix><red>Your claim wasn't approved in time.";
+
+            private String notFound = "<prefix><red><white><player></white> isn't waiting for your approval.";
+
+            private String unavailable = "<prefix><red>Your claim can't be placed anymore, please try again.";
+        }
+
+        @Getter
+        @Section
         public static class Resizing {
 
             private String selectACorner = "<prefix><red>You should select a corner";
 
-            private String encloseClaimBoundaries = "<prefix><red>The new region must completely enclose the original claim boundaries!";
+            private String subClaimsOutside = "<prefix><red>The new region must contain every sub claim of this claim!";
 
             private String withinMainClaim = "<prefix><red>The new region must be inside of the main claim boundaries!";
 
@@ -270,7 +312,7 @@ public class Messages {
             private String tutorial = """
                     <prefix><#d24c9f><b>How to resize <name></b>
                     <dark_gray><b>»</b> <gray>Right-Click one of the <white>glowing corners</white> to grab it.
-                    <dark_gray><b>»</b> <gray>Right-Click where you want that corner to end up to <white>expand</white> the claim.
+                    <dark_gray><b>»</b> <gray>Right-Click where you want that corner to end up to <white>resize</white> the claim.
                     <dark_gray><b>»</b> <gray>Left-Click any block to <green>save</green> the new size.
                     <dark_gray><b>»</b> <gray>Sneak or click <click:run_command:'/claim cancelresize'><hover:show_text:'<red>Click to leave resize mode'><red>[Cancel]</red></hover></click> <gray>to leave resize mode.""";
 

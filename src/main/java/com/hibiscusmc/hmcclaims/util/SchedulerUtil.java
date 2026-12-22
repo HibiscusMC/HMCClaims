@@ -36,6 +36,16 @@ public class SchedulerUtil {
     }
 
     /**
+     * Executes a task on the main server thread after a delay.
+     *
+     * @param runnable   The task to execute.
+     * @param delayTicks The delay in server ticks.
+     */
+    public void scheduleLater(@NotNull Runnable runnable, long delayTicks) {
+        plugin.getServer().getScheduler().runTaskLater(plugin, runnable, delayTicks);
+    }
+
+    /**
      * Schedules a repeated task to run on the main thread.
      *
      * @param runnable The task to execute repeatedly.

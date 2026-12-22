@@ -1,15 +1,12 @@
 package com.hibiscusmc.hmcclaims.listener;
 
-import com.hibiscusmc.hmcclaims.api.event.ClaimCreateEvent;
 import com.hibiscusmc.hmcclaims.api.event.ClaimDeleteEvent;
-import com.hibiscusmc.hmcclaims.api.event.PreClaimCreateEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
-import com.hibiscusmc.hmcclaims.claim.ClaimDistanceCheck;
-import com.hibiscusmc.hmcclaims.claim.ClaimDistanceNotifier;
+import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
-import com.hibiscusmc.hmcclaims.claim.ClaimRegion;
-import com.hibiscusmc.hmcclaims.claim.NearbyClaim;
+import com.hibiscusmc.hmcclaims.claim.ClaimPlacement;
+import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.marker.BlockMarker;
@@ -19,7 +16,6 @@ import com.hibiscusmc.hmcclaims.selection.Selection;
 import com.hibiscusmc.hmcclaims.selection.SelectionManager;
 import com.hibiscusmc.hmcclaims.user.User;
 import com.hibiscusmc.hmcclaims.user.UserManager;
-import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -61,7 +57,10 @@ public class PlayerSelectionListener implements Listener {
     private ClaimManager claimManager;
 
     @Inject
-    private ClaimDistanceNotifier distanceNotifier;
+    private ClaimPlacer claimPlacer;
+
+    @Inject
+    private ClaimApprovals approvals;
 
     @Inject
     private UserManager userManager;
@@ -171,74 +170,7 @@ public class PlayerSelectionListener implements Listener {
             return;
         }
 
-        ClaimRegion region = selection.region();
-
-        if (claimManager.isOverlapping(region, player.getUniqueId(), selection.main() != null, selection.resizingClaim())) {
-            text.send(player, messages.claims().selecting().claimOverlaps());
-            return;
-        }
-
-        Claim resizingClaim = selection.resizingClaim();
-        List<NearbyClaim> tolerated = List.of();
-
-        if (selection.main() == null) {
-            int distance;
-
-            if (resizingClaim == null) {
-                distance = claimManager.largestRequiredDistance(claimManager.findTooCloseClaims(region, player.getUniqueId(), null));
-            } else {
-                ClaimDistanceCheck check = claimManager.checkResizeDistance(region, player.getUniqueId(), resizingClaim);
-
-                distance = check.refusedDistance();
-                tolerated = check.tolerated();
-            }
-
-            if (distance > 0) {
-                text.send(player, messages.claims().selecting().claimTooClose(), Map.of("distance", distance + ""));
-                return;
-            }
-        }
-
-        if (selection.main() == null) {
-            long surfaceArea = region.getSurfaceArea();
-            long currentBlocks = userManager.getRemainingBlocks(user);
-            long diff = surfaceArea - (resizingClaim == null ? 0 : resizingClaim.region().getSurfaceArea());
-
-            if (diff > currentBlocks) {
-                text.send(player, messages.claims().selecting().notEnoughClaimBlocks(), Map.of(
-                        "required_blocks", diff + "",
-                        "current_blocks", currentBlocks + ""
-                ));
-
-                return;
-            }
-
-            Claim claim = createOrUpdateClaim(player, user, selection, region, resizingClaim);
-            if (claim == null) {
-                return;
-            }
-
-            text.send(player, resizingClaim == null ? messages.claims().created() : messages.claims().resized(), Map.of(
-                    "name", claim.name(),
-                    "price", diff + ""
-            ));
-
-            marker.mark(player, claim.region().getLCornerBlocks(), MarkType.CREATE, TimeUnit.SECONDS.toMillis(10));
-            distanceNotifier.notifyTolerated(player, tolerated);
-        } else {
-            Claim claim = createOrUpdateClaim(player, user, selection, region, resizingClaim);
-            if (claim == null) {
-                return;
-            }
-
-            text.send(player, resizingClaim == null ? messages.claims().subCreated() : messages.claims().subResized(), Map.of(
-                    "name", claim.name()
-            ));
-
-            marker.mark(player, claim.region().getLCornerBlocks(), MarkType.CREATE_SUB, TimeUnit.SECONDS.toMillis(10));
-        }
-
-        userManager.calculateUsedBlocks(player.getUniqueId());
+        claimPlacer.submitPlacement(player, new ClaimPlacement(selection.region(), selection.main(), selection.resizingClaim()));
     }
 
     /**
@@ -308,6 +240,7 @@ public class PlayerSelectionListener implements Listener {
     public void onPlayerDisconnect(PlayerQuitEvent event) {
         Player player = event.getPlayer();
 
+        approvals.discardRequest(player.getUniqueId());
         selectionManager.destroySelection(player);
         marker.clearAllMarks(player.getUniqueId());
     }
@@ -348,46 +281,6 @@ public class PlayerSelectionListener implements Listener {
      */
     private boolean isValidTool(ItemStack tool) {
         return selectionManager.isClaimTool(tool);
-    }
-
-    /**
-     * Retrieves an existing claim being resized, or creates a new claim if none is provided,
-     * while updating the claim's region, cache, and persistent storage.
-     * <p>
-     * If {@code resizingClaim} is present, its region is updated to the new {@code region} and
-     * it is re-indexed and saved. Finally, the player's active visual selection is destroyed.
-     * </p>
-     *
-     * @param player        The {@link Player} who owns or is modifying the claim.
-     * @param user          The {@link User} instance of this player
-     * @param selection     The current {@link Selection} context containing selection data.
-     * @param region        The new {@link ClaimRegion} boundaries to apply to the claim.
-     * @param resizingClaim The existing {@link Claim} currently being resized, or {@code null}
-     *                      if a new claim should be created.
-     * @return The newly created or updated {@link Claim} instance, or {@code null} if the event was cancelled.
-     */
-    private Claim createOrUpdateClaim(Player player, User user, Selection selection, ClaimRegion region, Claim resizingClaim) {
-        Claim claim;
-        if (resizingClaim == null) {
-            PreClaimCreateEvent event = new PreClaimCreateEvent(player, region, selection.main());
-            EventUtil.call(event);
-
-            if (event.isCancelled()) {
-                return null;
-            }
-
-            claim = claimManager.createClaim(user, region, selection.main());
-            EventUtil.call(new ClaimCreateEvent(player, claim));
-        } else {
-            claim = resizingClaim;
-
-            if (!claimManager.resizeClaim(player, claim, region)) {
-                return null;
-            }
-        }
-
-        selectionManager.destroySelection(player);
-        return claim;
     }
 
     /**

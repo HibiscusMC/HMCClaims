@@ -1,9 +1,11 @@
 package com.hibiscusmc.hmcclaims;
 
 import com.hibiscusmc.hmcclaims.claim.ClaimAccess;
+import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
 import com.hibiscusmc.hmcclaims.claim.ClaimDistanceNotifier;
 import com.hibiscusmc.hmcclaims.claim.ClaimExpander;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
+import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
 import com.hibiscusmc.hmcclaims.claim.UnloadedClaims;
 import com.hibiscusmc.hmcclaims.claim.permission.PermissionRegistry;
 import com.hibiscusmc.hmcclaims.claim.setting.SettingRegistry;
@@ -124,6 +126,8 @@ public final class HMCClaims extends JavaPlugin implements Module {
         binder.bind(DisabledWorlds.class).to(DisabledWorlds.class);
         binder.bind(ClaimManager.class).to(ClaimManager.class);
         binder.bind(ClaimExpander.class).to(ClaimExpander.class);
+        binder.bind(ClaimApprovals.class).to(ClaimApprovals.class);
+        binder.bind(ClaimPlacer.class).to(ClaimPlacer.class);
         binder.bind(ClaimDistanceNotifier.class).to(ClaimDistanceNotifier.class);
         binder.bind(UnloadedClaims.class).to(UnloadedClaims.class);
         binder.bind(UserManager.class).to(UserManager.class);

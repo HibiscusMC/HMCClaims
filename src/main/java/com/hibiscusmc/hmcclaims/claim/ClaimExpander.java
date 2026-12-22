@@ -27,6 +27,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -40,6 +42,9 @@ public class ClaimExpander {
 
     @Inject
     private ClaimDistanceNotifier distanceNotifier;
+
+    @Inject
+    private ClaimApprovals approvals;
 
     @Inject
     private UserManager userManager;
@@ -65,10 +70,10 @@ public class ClaimExpander {
     private record Problem(String message, Map<String, String> placeholders) {
     }
 
-    private record Plan(ClaimRegion region, long price, Problem problem, List<NearbyClaim> tolerated) {
+    private record Plan(ClaimRegion region, long price, Problem problem, List<NearbyClaim> refused, List<NearbyClaim> tolerated) {
 
         private Plan(ClaimRegion region, long price, Problem problem) {
-            this(region, price, problem, List.of());
+            this(region, price, problem, List.of(), List.of());
         }
     }
 
@@ -84,7 +89,7 @@ public class ClaimExpander {
         Messages messages = messagesHolder.get();
         DialogsFormConfig forms = dialogsFormHolder.get();
 
-        Plan plan = plan(player, claim, face, amount);
+        Plan plan = plan(player, claim, face, amount, Set.of());
         if (plan.problem() != null) {
             text.send(player, plan.problem().message(), plan.problem().placeholders());
             return;
@@ -130,6 +135,10 @@ public class ClaimExpander {
     }
 
     private void confirm(Player player, Claim claim, BlockFace face, int amount) {
+        applyExpansion(player, claim, face, amount, Set.of());
+    }
+
+    private void applyExpansion(Player player, Claim claim, BlockFace face, int amount, Set<UUID> approvedOwners) {
         Messages.Claims.Expanding messages = messagesHolder.get().claims().expanding();
 
         boolean registered = claimManager.getClaim(claim.claimId()).orElse(null) == claim;
@@ -138,9 +147,21 @@ public class ClaimExpander {
             return;
         }
 
-        Plan plan = plan(player, claim, face, amount);
+        Plan plan = plan(player, claim, face, amount, approvedOwners);
         if (plan.problem() != null) {
             text.send(player, plan.problem().message(), plan.problem().placeholders());
+            return;
+        }
+
+        List<NearbyClaim> unapproved = findUnapprovedClaims(plan.refused(), approvedOwners);
+        if (!unapproved.isEmpty()) {
+            if (approvedOwners.isEmpty()) {
+                requestExpansionApproval(player, claim, face, amount, unapproved);
+            } else {
+                int distance = claimManager.largestRequiredDistance(unapproved);
+                text.send(player, messagesHolder.get().claims().selecting().claimTooClose(), Map.of("distance", distance + ""));
+            }
+
             return;
         }
 
@@ -172,11 +193,38 @@ public class ClaimExpander {
             ));
         }
 
-        marker.mark(player, claim.region().getLCornerBlocks(), main ? MarkType.CREATE : MarkType.CREATE_SUB, TimeUnit.SECONDS.toMillis(10));
+        if (player.getWorld().getName().equals(claim.region().worldName())) {
+            marker.mark(player, claim.region().getLCornerBlocks(), main ? MarkType.CREATE : MarkType.CREATE_SUB, TimeUnit.SECONDS.toMillis(10));
+        }
+
         distanceNotifier.notifyTolerated(player, plan.tolerated());
     }
 
-    private Plan plan(Player player, Claim claim, BlockFace face, int amount) {
+    private void requestExpansionApproval(Player player, Claim claim, BlockFace face, int amount, List<NearbyClaim> conflicts) {
+        ClaimRegion originalRegion = claim.region();
+
+        approvals.requestApproval(player, conflicts, approvedOwners -> {
+            if (!player.isOnline()) {
+                return;
+            }
+
+            boolean registered = claimManager.getClaim(claim.claimId()).orElse(null) == claim;
+            if (!registered || !claim.owner().equals(player.getUniqueId()) || claim.region() != originalRegion) {
+                text.send(player, messagesHolder.get().claims().expanding().unavailable());
+                return;
+            }
+
+            applyExpansion(player, claim, face, amount, approvedOwners);
+        });
+    }
+
+    private List<NearbyClaim> findUnapprovedClaims(List<NearbyClaim> conflicts, Set<UUID> approvedOwners) {
+        return conflicts.stream()
+                .filter(nearby -> !approvedOwners.contains(nearby.owner()))
+                .toList();
+    }
+
+    private Plan plan(Player player, Claim claim, BlockFace face, int amount, Set<UUID> approvedOwners) {
         Messages.Claims messages = messagesHolder.get().claims();
 
         ClaimRegion region = expandedRegion(claim, face, amount);
@@ -186,7 +234,7 @@ public class ClaimExpander {
 
         boolean sub = claim.main() != null;
 
-        if (sub && !isInside(region, claim.main().region())) {
+        if (sub && !claim.main().region().enclosesRegion(region)) {
             return failed(messages.resizing().withinMainClaim());
         }
 
@@ -200,8 +248,11 @@ public class ClaimExpander {
 
         ClaimDistanceCheck distanceCheck = claimManager.checkResizeDistance(region, player.getUniqueId(), claim);
 
-        if (distanceCheck.refusedDistance() > 0) {
-            return new Plan(null, 0, new Problem(messages.selecting().claimTooClose(), Map.of("distance", distanceCheck.refusedDistance() + "")));
+        List<NearbyClaim> unapproved = findUnapprovedClaims(distanceCheck.refused(), approvedOwners);
+        if (approvals.hasOfflineOwner(unapproved)) {
+            int distance = claimManager.largestRequiredDistance(unapproved);
+
+            return new Plan(null, 0, new Problem(messages.selecting().claimTooCloseOffline(), Map.of("distance", distance + "")));
         }
 
         User user = userManager.getUser(player.getUniqueId()).orElse(null);
@@ -216,10 +267,10 @@ public class ClaimExpander {
             return new Plan(region, price, new Problem(messages.selecting().notEnoughClaimBlocks(), Map.of(
                     "required_blocks", price + "",
                     "current_blocks", current + ""
-            )), distanceCheck.tolerated());
+            )), distanceCheck.refused(), distanceCheck.tolerated());
         }
 
-        return new Plan(region, price, null, distanceCheck.tolerated());
+        return new Plan(region, price, null, distanceCheck.refused(), distanceCheck.tolerated());
     }
 
     @Nullable
@@ -258,11 +309,6 @@ public class ClaimExpander {
         ClaimRegion copy = new ClaimRegion(current.worldName(), current.minX(), current.maxX(), current.minZ(), current.maxZ());
 
         return copy.resize(face, amount) ? copy : null;
-    }
-
-    private boolean isInside(ClaimRegion inner, ClaimRegion outer) {
-        return inner.minX() >= outer.minX() && inner.maxX() <= outer.maxX()
-                && inner.minZ() >= outer.minZ() && inner.maxZ() <= outer.maxZ();
     }
 
     private boolean fitsInt(long value) {

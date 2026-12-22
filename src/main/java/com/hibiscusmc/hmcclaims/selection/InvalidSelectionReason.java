@@ -13,7 +13,8 @@ public enum InvalidSelectionReason {
     OVERLAPPING,
 
     /**
-     * The selection is closer to another owner's claim than the configured minimum distance.
+     * The selection is closer to another owner's claim than the configured minimum distance,
+     * and that owner is offline so they can't approve it.
      */
     TOO_CLOSE,
 

@@ -3,6 +3,7 @@ package com.hibiscusmc.hmcclaims.command;
 import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
 import com.hibiscusmc.hmcclaims.claim.ClaimAccess;
+import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
 import com.hibiscusmc.hmcclaims.claim.ClaimExpander;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
@@ -39,6 +40,9 @@ public class ClaimCommand implements CommandClass {
 
     @Inject
     private ClaimExpander expander;
+
+    @Inject
+    private ClaimApprovals approvals;
 
     @Inject
     private ConfigHolder<Messages> messagesHolder;
@@ -126,6 +130,16 @@ public class ClaimCommand implements CommandClass {
         }
 
         expander.prompt(sender, claim, sender.getFacing(), amount);
+    }
+
+    @Command(names = {"approve"})
+    public void approveNearbyClaim(@Sender Player sender, Player requester) {
+        approvals.approveRequest(sender, requester);
+    }
+
+    @Command(names = {"deny"})
+    public void denyNearbyClaim(@Sender Player sender, Player requester) {
+        approvals.denyRequest(sender, requester);
     }
 
     @Command(names = {"add", "trust"})
