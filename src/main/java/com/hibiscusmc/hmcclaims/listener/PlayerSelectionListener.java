@@ -4,9 +4,9 @@ import com.hibiscusmc.hmcclaims.api.event.ClaimDeleteEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
 import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
-import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacement;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
+import com.hibiscusmc.hmcclaims.claim.NearbyClaimInspector;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.marker.BlockMarker;
@@ -63,6 +63,9 @@ public class PlayerSelectionListener implements Listener {
     private ClaimApprovals approvals;
 
     @Inject
+    private NearbyClaimInspector nearbyInspector;
+
+    @Inject
     private UserManager userManager;
 
     @Inject
@@ -103,6 +106,11 @@ public class PlayerSelectionListener implements Listener {
             Location location = action == Action.RIGHT_CLICK_BLOCK && clicked != null
                     ? clicked.getLocation()
                     : player.getLocation();
+
+            if (player.isSneaking()) {
+                nearbyInspector.showNearbyClaims(player, location);
+                return;
+            }
 
             if (!inspectClaimsAt(player, location)) {
                 text.send(player, messages.claims().notClaimed());
@@ -324,7 +332,7 @@ public class PlayerSelectionListener implements Listener {
 
         for (Claim claim : claims) {
             if (claims.size() == 1 || claim.main() != null) {
-                String ownerName = ownerName(claim);
+                String ownerName = claimManager.resolveOwnerName(claim.claimId(), claim.owner());
 
                 text.send(player, messages.claims().ownedBy(), Map.of(
                         "name", claim.name(),
@@ -340,19 +348,5 @@ public class PlayerSelectionListener implements Listener {
         }
 
         return true;
-    }
-
-    private String ownerName(@NotNull Claim claim) {
-        String stored = claim.getMember(claim.owner())
-                .map(ClaimMember::lastKnownName)
-                .orElse("");
-
-        if (!stored.isEmpty()) {
-            return stored;
-        }
-
-        String offlineName = Bukkit.getOfflinePlayer(claim.owner()).getName();
-
-        return offlineName != null ? offlineName : "unknown";
     }
 }

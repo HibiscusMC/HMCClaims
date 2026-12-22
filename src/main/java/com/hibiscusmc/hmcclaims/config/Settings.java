@@ -195,7 +195,7 @@ public class Settings {
     @Section
     public static class Inspection {
 
-        @Comment("Right click with this to see the claim you're standing on, or the claim of the block you click")
+        @Comment("Right click with this to see the claim you're standing on, or the claim of the block you click. Sneak to see the claims nearby.")
         private ConfigItem tool = ConfigItem.of(Material.STICK);
 
         @Comment("If the item should be strictly the same as the set in the config")

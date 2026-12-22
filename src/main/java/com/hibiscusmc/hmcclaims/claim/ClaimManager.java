@@ -28,6 +28,7 @@ import it.unimi.dsi.fastutil.longs.LongSets;
 import lombok.Getter;
 import net.kyori.adventure.key.InvalidKeyException;
 import net.minecraft.server.players.NameAndId;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
@@ -468,6 +469,24 @@ public class ClaimManager {
     }
 
     /**
+     * The owner's name as stored in the claim, falling back to the server's offline player data, or "unknown".
+     */
+    public @NotNull String resolveOwnerName(@NotNull UUID claimId, @NotNull UUID owner) {
+        String stored = getClaim(claimId)
+                .flatMap(claim -> claim.getMember(owner))
+                .map(ClaimMember::lastKnownName)
+                .orElse("");
+
+        if (!stored.isEmpty()) {
+            return stored;
+        }
+
+        String offlineName = Bukkit.getOfflinePlayer(owner).getName();
+
+        return offlineName != null ? offlineName : "unknown";
+    }
+
+    /**
      * Obtains the claim depth.
      *
      * @param claim the claim to check
@@ -702,7 +721,7 @@ public class ClaimManager {
                         int gap = measureGap(region, other.minX(), other.maxX(), other.minZ(), other.maxZ());
 
                         if (gap < required) {
-                            found.put(existing.claimId(), new NearbyClaim(existing.claimId(), existing.owner(), existing.name(), gap, required));
+                            found.put(existing.claimId(), new NearbyClaim(existing.claimId(), existing.owner(), existing.name(), gap, required, existing.region()));
                         }
                     }
                 }
@@ -720,7 +739,9 @@ public class ClaimManager {
                     int gap = measureGap(region, raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ());
 
                     if (gap < required) {
-                        found.put(raw.claimId(), new NearbyClaim(raw.claimId(), raw.owner(), raw.name(), gap, required));
+                        ClaimRegion area = new ClaimRegion(worldName, raw.minX(), raw.maxX(), raw.minZ(), raw.maxZ());
+
+                        found.put(raw.claimId(), new NearbyClaim(raw.claimId(), raw.owner(), raw.name(), gap, required, area));
                     }
                 }
             }

@@ -9,6 +9,7 @@ import team.hypox.config.core.annotation.Migration;
 import team.hypox.config.core.annotation.Section;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -119,6 +120,8 @@ public class Messages {
         private Expanding expanding = new Expanding();
 
         private Approval approval = new Approval();
+
+        private Inspecting inspecting = new Inspecting();
 
         @Getter
         @Section
@@ -287,6 +290,31 @@ public class Messages {
             private String notFound = "<prefix><red><white><player></white> isn't waiting for your approval.";
 
             private String unavailable = "<prefix><red>Your claim can't be placed anymore, please try again.";
+        }
+
+        @Getter
+        @Section
+        public static class Inspecting {
+
+            private String nearbyHeader = "<prefix><gray>Nearby claims whose owners would have to approve a claim here: <#d24c9f><amount>";
+
+            private String nearbyEntry = "<dark_gray><b>»</b> <#d24c9f><name> <gray>owned by <#d24c9f><owner><gray>, <#d24c9f><distance> <gray>blocks away <dark_gray>(<gray><direction><dark_gray>)";
+
+            private String nearbyMore = "<dark_gray><b>»</b> <gray>And <#d24c9f><amount> <gray>more.";
+
+            private String noNearbyClaims = "<prefix><gray>There are no other claims close enough to need an approval here.";
+
+            private Map<String, String> directions = new MapUtil<String, String>(new LinkedHashMap<>())
+                    .add("north", "north")
+                    .add("north-east", "north east")
+                    .add("east", "east")
+                    .add("south-east", "south east")
+                    .add("south", "south")
+                    .add("south-west", "south west")
+                    .add("west", "west")
+                    .add("north-west", "north west")
+                    .add("here", "here")
+                    .build();
         }
 
         @Getter

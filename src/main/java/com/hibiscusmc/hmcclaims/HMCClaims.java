@@ -6,6 +6,7 @@ import com.hibiscusmc.hmcclaims.claim.ClaimDistanceNotifier;
 import com.hibiscusmc.hmcclaims.claim.ClaimExpander;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
+import com.hibiscusmc.hmcclaims.claim.NearbyClaimInspector;
 import com.hibiscusmc.hmcclaims.claim.UnloadedClaims;
 import com.hibiscusmc.hmcclaims.claim.permission.PermissionRegistry;
 import com.hibiscusmc.hmcclaims.claim.setting.SettingRegistry;
@@ -129,6 +130,7 @@ public final class HMCClaims extends JavaPlugin implements Module {
         binder.bind(ClaimApprovals.class).to(ClaimApprovals.class);
         binder.bind(ClaimPlacer.class).to(ClaimPlacer.class);
         binder.bind(ClaimDistanceNotifier.class).to(ClaimDistanceNotifier.class);
+        binder.bind(NearbyClaimInspector.class).to(NearbyClaimInspector.class);
         binder.bind(UnloadedClaims.class).to(UnloadedClaims.class);
         binder.bind(UserManager.class).to(UserManager.class);
         binder.bind(ClaimAccess.class).to(ClaimAccess.class);
