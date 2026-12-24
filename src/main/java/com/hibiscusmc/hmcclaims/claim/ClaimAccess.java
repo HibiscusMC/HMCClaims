@@ -65,9 +65,10 @@ public class ClaimAccess {
     }
 
     /**
-     * Why the player may not be inside the claim, or null if they may.
+     * Why the player may not be inside the claim, or null if they may. Bans always apply, but a lock
+     * only applies when the claim is the innermost one, so sub-claims decide their own.
      */
-    public @Nullable EntryDenial entryDenial(@NotNull Player player, @NotNull Claim claim) {
+    public @Nullable EntryDenial entryDenial(@NotNull Player player, @NotNull Claim claim, @Nullable Claim innermost) {
         if (isBypassing(player)) {
             return null;
         }
@@ -83,7 +84,7 @@ public class ClaimAccess {
             return EntryDenial.BANNED;
         }
 
-        if (claim.locked() && !hasIgnoreLocked) {
+        if (claim.equals(innermost) && claim.locked() && !hasIgnoreLocked) {
             return EntryDenial.LOCKED;
         }
 

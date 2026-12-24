@@ -142,13 +142,19 @@ public class MovementPermissionListener implements Listener {
         }
 
         List<Claim> alreadyInside = from == null ? List.of() : claimManager.getClaimsAt(from);
+        Claim innermost = claimManager.getClaimAt(to).orElse(null);
+        Claim previousInnermost = from == null ? null : claimManager.getClaimAt(from).orElse(null);
 
         for (Claim claim : claims) {
-            if (alreadyInside.contains(claim)) {
+            boolean entered = claim.equals(innermost)
+                    ? !claim.equals(previousInnermost)
+                    : !alreadyInside.contains(claim);
+
+            if (!entered) {
                 continue;
             }
 
-            String denial = entryDenial(player, claim);
+            String denial = entryDenial(player, claim, innermost);
 
             if (denial != null) {
                 return denial;
@@ -158,8 +164,8 @@ public class MovementPermissionListener implements Listener {
         return null;
     }
 
-    private @Nullable String entryDenial(@NotNull Player player, @NotNull Claim claim) {
-        ClaimAccess.EntryDenial denial = access.entryDenial(player, claim);
+    private @Nullable String entryDenial(@NotNull Player player, @NotNull Claim claim, @Nullable Claim innermost) {
+        ClaimAccess.EntryDenial denial = access.entryDenial(player, claim, innermost);
 
         if (denial == null) {
             return null;

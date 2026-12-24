@@ -26,6 +26,9 @@ public class ClaimEjector {
     private ClaimAccess access;
 
     @Inject
+    private ClaimManager claimManager;
+
+    @Inject
     private ConfigHolder<Settings> settingsHolder;
 
     @Inject
@@ -42,7 +45,8 @@ public class ClaimEjector {
             return false;
         }
 
-        ClaimAccess.EntryDenial denial = access.entryDenial(player, claim);
+        Claim innermost = claimManager.getClaimAt(player.getLocation()).orElse(null);
+        ClaimAccess.EntryDenial denial = access.entryDenial(player, claim, innermost);
 
         if (denial == null) {
             return false;
