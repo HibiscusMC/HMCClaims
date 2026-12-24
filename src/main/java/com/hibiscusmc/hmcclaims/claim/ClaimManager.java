@@ -185,6 +185,7 @@ public class ClaimManager {
         }
 
         if (main != null) {
+            newClaim.locked(main.locked());
             main.addSubClaim(newClaim);
         }
 
