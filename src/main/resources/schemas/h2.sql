@@ -39,3 +39,12 @@ CREATE TABLE IF NOT EXISTS `{prefix}claims`
 DROP INDEX IF EXISTS idx_claims_spatial;
 
 CREATE INDEX IF NOT EXISTS `{prefix}idx_claims_spatial` ON `{prefix}claims` (world_name, min_x, max_x, min_z, max_z);
+
+CREATE TABLE IF NOT EXISTS `{prefix}allowed_neighbours`
+(
+    owner       BINARY(16)  NOT NULL,
+    player      BINARY(16)  NOT NULL,
+    player_name VARCHAR(32) NOT NULL,
+
+    PRIMARY KEY (owner, player)
+);

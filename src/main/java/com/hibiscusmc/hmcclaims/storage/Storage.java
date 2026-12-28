@@ -2,6 +2,7 @@ package com.hibiscusmc.hmcclaims.storage;
 
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.storage.repository.ClaimRepository;
+import com.hibiscusmc.hmcclaims.storage.repository.NeighbourRepository;
 import com.hibiscusmc.hmcclaims.storage.repository.UserRepository;
 
 import org.jetbrains.annotations.NotNull;
@@ -47,4 +48,12 @@ public interface Storage {
      */
     @NotNull
     ClaimRepository claims();
+
+    /**
+     * Provides access to the allowed neighbour data management layer.
+     *
+     * @return An implementation of {@link NeighbourRepository} tied to this storage backend.
+     */
+    @NotNull
+    NeighbourRepository neighbours();
 }

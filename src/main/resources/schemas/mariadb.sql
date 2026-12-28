@@ -37,3 +37,13 @@ CREATE TABLE IF NOT EXISTS `{prefix}claims`
     INDEX `{prefix}idx_claims_spatial` (world_name, min_x, max_x, min_z, max_z)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `{prefix}allowed_neighbours`
+(
+    owner       BINARY(16)  NOT NULL,
+    player      BINARY(16)  NOT NULL,
+    player_name VARCHAR(32) NOT NULL,
+
+    PRIMARY KEY (owner, player)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4;

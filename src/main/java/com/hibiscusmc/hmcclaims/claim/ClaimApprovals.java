@@ -117,6 +117,15 @@ public class ClaimApprovals {
         return true;
     }
 
+    /**
+     * Whether the requester has a pending request that the owner hasn't answered.
+     */
+    public boolean isAwaitingApproval(@NotNull UUID owner, @NotNull UUID requester) {
+        PendingApproval request = pending.get(requester);
+
+        return request != null && request.unansweredOwners.contains(owner);
+    }
+
     public void approveRequest(@NotNull Player owner, @NotNull Player requester) {
         PendingApproval request = findAwaitingRequest(owner, requester);
         if (request == null) {

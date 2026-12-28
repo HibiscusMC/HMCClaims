@@ -1,8 +1,10 @@
 package com.hibiscusmc.hmcclaims.service;
 
+import com.hibiscusmc.hmcclaims.claim.AllowedNeighbour;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.command.CommandClass;
 import com.hibiscusmc.hmcclaims.command.CommandMessages;
+import com.hibiscusmc.hmcclaims.command.argument.AllowedNeighbourParser;
 import com.hibiscusmc.hmcclaims.command.argument.BannedClaimMemberParser;
 import com.hibiscusmc.hmcclaims.command.argument.BannedMember;
 import com.hibiscusmc.hmcclaims.command.argument.ClaimId;
@@ -49,12 +51,16 @@ public class CommandService implements Service {
     @Inject
     private ClaimIdOrAllParser claimIdOrAllParser;
 
+    @Inject
+    private AllowedNeighbourParser allowedNeighbourParser;
+
     @Override
     public void start() {
         PaperCommandManager manager = PaperCommandManager.builder(plugin)
                 .messages(commandMessages)
                 .instances(moduleInjector::getInstance)
                 .arguments(registry -> registry
+                        .bindParser(AllowedNeighbour.class, allowedNeighbourParser)
                         .bindQualifiedParser(String.class, PlayerName.class, playerNameParser)
                         .bindQualifiedParser(String.class, ClaimId.class, claimIdParser)
                         .bindQualifiedParser(String.class, ClaimIdOrAll.class, claimIdOrAllParser)

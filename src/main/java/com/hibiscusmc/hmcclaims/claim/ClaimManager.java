@@ -102,6 +102,9 @@ public class ClaimManager {
     @Inject
     private UnloadedClaims unloadedClaims;
 
+    @Inject
+    private NeighbourAllowlist neighbourAllowlist;
+
     @NotNull
     private ClaimRole defaultRole(@NotNull Permissions.DefaultRole role) {
         Set<Permission> permissions = new HashSet<>();
@@ -681,6 +684,7 @@ public class ClaimManager {
 
     /**
      * Claims of other owners that the region is closer to than the required distance, loaded or not.
+     * Claims of owners who allow the player are left out.
      */
     @Contract(pure = true)
     public @NotNull List<NearbyClaim> findTooCloseClaims(@NotNull ClaimRegion region, @NotNull UUID playerId, @Nullable Claim resizingClaim) {
@@ -708,7 +712,8 @@ public class ClaimManager {
 
                 if (claimsInChunk != null) {
                     for (Claim existing : claimsInChunk) {
-                        if (existing.main() != null || existing.owner().equals(playerId) || found.containsKey(existing.claimId())) {
+                        if (existing.main() != null || existing.owner().equals(playerId) || found.containsKey(existing.claimId())
+                                || neighbourAllowlist.isAllowedNear(existing.owner(), playerId)) {
                             continue;
                         }
 
@@ -728,7 +733,8 @@ public class ClaimManager {
                 }
 
                 for (RawClaim raw : unloadedClaims.at(worldName, chunkKey)) {
-                    if (raw.parentId() != null || raw.owner().equals(playerId) || found.containsKey(raw.claimId())) {
+                    if (raw.parentId() != null || raw.owner().equals(playerId) || found.containsKey(raw.claimId())
+                            || neighbourAllowlist.isAllowedNear(raw.owner(), playerId)) {
                         continue;
                     }
 

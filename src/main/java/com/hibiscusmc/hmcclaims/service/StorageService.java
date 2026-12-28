@@ -1,6 +1,7 @@
 package com.hibiscusmc.hmcclaims.service;
 
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
+import com.hibiscusmc.hmcclaims.claim.NeighbourAllowlist;
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.storage.Storage;
 import com.hibiscusmc.hmcclaims.storage.StorageHolder;
@@ -38,6 +39,9 @@ public class StorageService implements Service {
     @Inject
     private UserManager userManager;
 
+    @Inject
+    private NeighbourAllowlist neighbourAllowlist;
+
     @Override
     public void start() {
         Settings.Storage storage = settings.get().storage();
@@ -65,6 +69,7 @@ public class StorageService implements Service {
         for (int attempt = 1; attempt <= STARTUP_ATTEMPTS; attempt++) {
             try {
                 holder.initialize(storage);
+                neighbourAllowlist.loadAllowedNeighbours();
 
                 return;
             } catch (RuntimeException ex) {

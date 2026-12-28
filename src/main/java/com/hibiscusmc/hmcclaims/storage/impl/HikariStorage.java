@@ -4,8 +4,10 @@ import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.storage.Storage;
 import com.hibiscusmc.hmcclaims.storage.repository.ClaimRepository;
+import com.hibiscusmc.hmcclaims.storage.repository.NeighbourRepository;
 import com.hibiscusmc.hmcclaims.storage.repository.UserRepository;
 import com.hibiscusmc.hmcclaims.storage.repository.sql.SQLClaimRepository;
+import com.hibiscusmc.hmcclaims.storage.repository.sql.SQLNeighbourRepository;
 import com.hibiscusmc.hmcclaims.storage.repository.sql.SQLUserRepository;
 import com.hibiscusmc.hmcclaims.util.Logger;
 import com.zaxxer.hikari.HikariConfig;
@@ -44,6 +46,8 @@ public abstract class HikariStorage implements Storage {
     private UserRepository users;
     @Setter
     private ClaimRepository claims;
+    @Setter
+    private NeighbourRepository neighbours;
 
     /**
      * Returns the driver-specific DataSource class name.
@@ -141,6 +145,7 @@ public abstract class HikariStorage implements Storage {
 
         this.users = new SQLUserRepository(storage, this, executor);
         this.claims = new SQLClaimRepository(storage, this, executor);
+        this.neighbours = new SQLNeighbourRepository(storage, this, executor);
     }
 
     @Override
@@ -174,6 +179,12 @@ public abstract class HikariStorage implements Storage {
     @Override
     public ClaimRepository claims() {
         return claims;
+    }
+
+    @NotNull
+    @Override
+    public NeighbourRepository neighbours() {
+        return neighbours;
     }
 
     /**

@@ -90,6 +90,18 @@ permissions:
     description: "Deny a nearby claim"
     default: true
 
+  hmcclaims.commands.claim.allow:
+    description: "Let players claim near your claims"
+    default: true
+
+  hmcclaims.commands.claim.disallow:
+    description: "Stop letting players claim near your claims"
+    default: true
+
+  hmcclaims.commands.claim.allowed:
+    description: "List the players allowed to claim near your claims"
+    default: true
+
   hmcclaims.commands.claim.add:
     description: "Add members to a claim"
     default: true

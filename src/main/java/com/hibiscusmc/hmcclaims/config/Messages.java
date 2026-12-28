@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @Getter
-@Config(version = 4)
+@Config(version = 5)
 @SuppressWarnings({"FieldMayBeFinal"})
 public class Messages {
 
@@ -308,6 +308,24 @@ public class Messages {
             private String notFound = "<prefix><red><white><player></white> isn't waiting for your approval.";
 
             private String unavailable = "<prefix><red>Your claim can't be placed anymore, please try again.";
+
+            private String allowed = "<prefix><green><white><player></white> can now claim near your claims without asking you.";
+
+            private String allowedByOwner = "<prefix><green><white><player></white> now lets you claim near their claims without asking.";
+
+            private String disallowed = "<prefix><gray><white><player></white> has to ask you again to claim near your claims.";
+
+            private String alreadyAllowed = "<prefix><red><white><player></white> can already claim near your claims!";
+
+            private String notAllowed = "<prefix><red>This player isn't on your allowed list!";
+
+            private String cantAllowSelf = "<prefix><red>You can already claim near your own claims!";
+
+            private String noAllowedPlayers = "<prefix><gray>You haven't allowed anyone to claim near your claims.";
+
+            private String allowedHeader = "<prefix><gray>Players allowed to claim near your claims <dark_gray>(<gray><amount><dark_gray>) <gray>page <white><page>/<pages>";
+
+            private String allowedEntry = "<dark_gray><b>»</b> <white><player>";
         }
 
         @Getter
@@ -428,6 +446,7 @@ public class Messages {
             private String helpLine = "<dark_gray><b>»</b> <#d24c9f>/claim <usage> <dark_gray>- <gray><description>";
 
             @AddedIn(version = 4, values = {"rename", "transfer", "shrink", "trusted"})
+            @AddedIn(version = 5, values = {"allow", "disallow", "allowed"})
             private Map<String, HelpEntry> help = new MapUtil<String, HelpEntry>(new LinkedHashMap<>())
                     .add("info", new HelpEntry("info", "Manage or look up this claim"))
                     .add("show", new HelpEntry("show", "Show the corners of this claim"))
@@ -445,6 +464,9 @@ public class Messages {
                     .add("transfer", new HelpEntry("transfer <player>", "Give this claim to another player"))
                     .add("shrink", new HelpEntry("shrink <amount>", "Shrink from the side you're looking at"))
                     .add("trusted", new HelpEntry("trusted [page]", "List the claims you're trusted in"))
+                    .add("allow", new HelpEntry("allow <player>", "Let a player claim near your claims without asking"))
+                    .add("disallow", new HelpEntry("disallow <player>", "Make a player ask again to claim near your claims"))
+                    .add("allowed", new HelpEntry("allowed [page]", "List the players allowed to claim near your claims"))
                     .add("help", new HelpEntry("help", "Show this list"))
                     .build();
 

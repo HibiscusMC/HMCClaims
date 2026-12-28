@@ -1,6 +1,7 @@
 package com.hibiscusmc.hmcclaims.command;
 
 import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
+import com.hibiscusmc.hmcclaims.claim.AllowedNeighbour;
 import com.hibiscusmc.hmcclaims.claim.Claim;
 import com.hibiscusmc.hmcclaims.claim.ClaimAccess;
 import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
@@ -12,6 +13,7 @@ import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.ClaimShrinker;
 import com.hibiscusmc.hmcclaims.claim.ClaimTransfers;
+import com.hibiscusmc.hmcclaims.claim.NeighbourAllowlist;
 import com.hibiscusmc.hmcclaims.claim.TrustedClaims;
 import com.hibiscusmc.hmcclaims.claim.permission.Permission;
 import com.hibiscusmc.hmcclaims.command.argument.BannedMember;
@@ -36,6 +38,7 @@ import it.unimi.dsi.fastutil.objects.Object2BooleanArrayMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.minecraft.server.players.NameAndId;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 import team.hypox.command.core.annotation.Command;
@@ -46,8 +49,10 @@ import team.hypox.command.core.annotation.Sender;
 import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @Command(names = {"claim"}, permission = "hmcclaims.commands.claim")
@@ -66,6 +71,9 @@ public class ClaimCommand implements CommandClass {
 
     @Inject
     private ClaimApprovals approvals;
+
+    @Inject
+    private NeighbourAllowlist neighbourAllowlist;
 
     @Inject
     private ConfigHolder<Messages> messagesHolder;
@@ -281,6 +289,84 @@ public class ClaimCommand implements CommandClass {
     @Command(names = {"deny"}, permission = "hmcclaims.commands.claim.deny")
     public void denyNearbyClaim(@Sender Player sender, Player requester) {
         approvals.denyRequest(sender, requester);
+    }
+
+    @Command(names = {"allow"}, permission = "hmcclaims.commands.claim.allow")
+    public void allowNeighbour(@Sender Player sender, @PlayerName String playerName) {
+        playerResolver.resolve(playerName, player -> {
+            if (!sender.isOnline()) {
+                return;
+            }
+
+            Messages messages = messagesHolder.get();
+            Messages.Claims.Approval approval = messages.claims().approval();
+
+            if (player == null) {
+                text.send(sender, messages.commands().playerNotFound());
+                return;
+            }
+
+            UUID senderId = sender.getUniqueId();
+            if (player.id().equals(senderId)) {
+                text.send(sender, approval.cantAllowSelf());
+                return;
+            }
+
+            if (!neighbourAllowlist.allowNeighbour(senderId, player)) {
+                text.send(sender, approval.alreadyAllowed(), Map.of("player", player.name()));
+                return;
+            }
+
+            text.send(sender, approval.allowed(), Map.of("player", player.name()));
+
+            Player target = Bukkit.getPlayer(player.id());
+            if (target == null) {
+                return;
+            }
+
+            text.send(target, approval.allowedByOwner(), Map.of("player", sender.getName()));
+
+            if (approvals.isAwaitingApproval(senderId, player.id())) {
+                approvals.approveRequest(sender, target);
+            }
+        });
+    }
+
+    @Command(names = {"disallow"}, permission = "hmcclaims.commands.claim.disallow")
+    public void disallowNeighbour(@Sender Player sender, AllowedNeighbour neighbour) {
+        Messages.Claims.Approval approval = messagesHolder.get().claims().approval();
+
+        if (!neighbourAllowlist.disallowNeighbour(sender.getUniqueId(), neighbour.playerId())) {
+            text.send(sender, approval.notAllowed());
+            return;
+        }
+
+        text.send(sender, approval.disallowed(), Map.of("player", neighbour.playerName()));
+    }
+
+    @Command(names = {"allowed"}, permission = "hmcclaims.commands.claim.allowed")
+    public void listAllowedNeighbours(@Sender Player sender, @OptArg("1") int page) {
+        Messages.Claims.Approval approval = messagesHolder.get().claims().approval();
+        List<AllowedNeighbour> neighbours = neighbourAllowlist.listAllowedNeighbours(sender.getUniqueId());
+
+        if (neighbours.isEmpty()) {
+            text.send(sender, approval.noAllowedPlayers());
+            return;
+        }
+
+        ChatPages.Page<AllowedNeighbour> shownPage = chatPages.slicePage(neighbours, page);
+
+        text.send(sender, approval.allowedHeader(), Map.of(
+                "amount", neighbours.size() + "",
+                "page", shownPage.number() + "",
+                "pages", shownPage.total() + ""
+        ));
+
+        for (AllowedNeighbour neighbour : shownPage.entries()) {
+            text.send(sender, approval.allowedEntry(), Map.of("player", neighbour.playerName()));
+        }
+
+        chatPages.sendPageButtons(sender, "/claim allowed", shownPage);
     }
 
     @Command(names = {"add", "trust"}, permission = "hmcclaims.commands.claim.add")
