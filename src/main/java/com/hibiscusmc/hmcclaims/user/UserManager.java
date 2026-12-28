@@ -19,6 +19,7 @@ import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 import team.unnamed.inject.Singleton;
 
+import java.time.Instant;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -178,6 +179,7 @@ public class UserManager {
                 storageHolder.get().users().getUser(id).thenApply(user -> {
                     if (user == null) {
                         user = new User(uuid, lastKnownName, 0L);
+                        user.lastOnline(Instant.now());
                     }
 
                     cacheUser(user);
