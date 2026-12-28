@@ -2,6 +2,7 @@ package com.hibiscusmc.hmcclaims.gui.impl;
 
 import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
+import com.hibiscusmc.hmcclaims.claim.ClaimBans;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.permission.Permission;
 import com.hibiscusmc.hmcclaims.config.ConfigItem;
@@ -17,7 +18,7 @@ import it.unimi.dsi.fastutil.chars.Char2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.chars.CharArrayList;
 import it.unimi.dsi.fastutil.chars.CharList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2BooleanArrayMap;
+import net.minecraft.server.players.NameAndId;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -27,14 +28,15 @@ import xyz.xenondevs.invui.gui.Gui;
 import xyz.xenondevs.invui.item.Item;
 import xyz.xenondevs.invui.item.ItemWrapper;
 
-import java.time.Instant;
-
 public abstract class ClaimMemberManageGui implements BaseGui {
 
     protected final static int FIRST_SAFE_CHAR = 33; // "!"
 
     @Inject
     private GuiRegistry guis;
+
+    @Inject
+    private ClaimBans claimBans;
 
     @Inject
     private MenuGuard guard;
@@ -175,12 +177,7 @@ public abstract class ClaimMemberManageGui implements BaseGui {
                         return;
                     }
 
-                    target.role(claim.roleRegistry().defaultRole());
-                    target.permissions(new Object2BooleanArrayMap<>());
-                    target.joinedTimestamp(Instant.now());
-                    target.banned(true);
-
-                    EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_BANNED, target.uuid()));
+                    claimBans.banPlayer(claim, new NameAndId(target.uuid(), target.lastKnownName()));
 
                     guis.get(ClaimMemberListGui.class)
                             .open(player, new GuiMetadata(claim));

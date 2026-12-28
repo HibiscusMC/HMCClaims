@@ -1,7 +1,7 @@
 package com.hibiscusmc.hmcclaims.form.impl;
 
-import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
+import com.hibiscusmc.hmcclaims.claim.ClaimBans;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.permission.Permission;
 import com.hibiscusmc.hmcclaims.config.Messages;
@@ -17,8 +17,6 @@ import com.hibiscusmc.hmcclaims.form.input.FormInputs;
 import com.hibiscusmc.hmcclaims.form.spec.SimpleFormSpec;
 import com.hibiscusmc.hmcclaims.gui.GuiMetadata;
 import com.hibiscusmc.hmcclaims.gui.impl.MenuGuard;
-import com.hibiscusmc.hmcclaims.storage.StorageHolder;
-import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.MapUtil;
 import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
 import com.hibiscusmc.hmcclaims.util.SchedulerUtil;
@@ -32,7 +30,6 @@ import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 import team.unnamed.inject.Singleton;
 
-import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -50,9 +47,6 @@ public class ClaimBannedListForm implements BaseForm {
     private ConfigHolder<Messages> messagesHolder;
 
     @Inject
-    private StorageHolder storageHolder;
-
-    @Inject
     private FormRegistry forms;
     @Inject
     private FormService formService;
@@ -63,6 +57,10 @@ public class ClaimBannedListForm implements BaseForm {
     private PlaceholderUtil placeholders;
     @Inject
     private SchedulerUtil scheduler;
+
+    @Inject
+    private ClaimBans claimBans;
+
     @Inject
     private TextUtil text;
 
@@ -193,10 +191,7 @@ public class ClaimBannedListForm implements BaseForm {
                         return;
                     }
 
-                    claim.removeMember(member.uuid());
-                    storageHolder.get().claims().saveMembers(claim);
-
-                    EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_REMOVED, member.uuid()));
+                    claimBans.unbanMember(claim, member);
 
                     formService.back(player);
                 });
@@ -250,18 +245,7 @@ public class ClaimBannedListForm implements BaseForm {
                         return;
                     }
 
-                    if (existing == null) {
-                        claim.addMember(member);
-                    }
-
-                    member.role(claim.roleRegistry().defaultRole());
-                    member.permissions(new Object2BooleanArrayMap<>());
-                    member.joinedTimestamp(Instant.now());
-                    member.banned(true);
-
-                    storageHolder.get().claims().saveMembers(claim);
-
-                    EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_BANNED, member.uuid()));
+                    claimBans.banPlayer(claim, target);
 
                     text.send(player, messages.claims().memberBanned(), Map.of(
                             "name", target.name(),

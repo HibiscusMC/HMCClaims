@@ -1,6 +1,7 @@
 package com.hibiscusmc.hmcclaims.listener;
 
 import com.hibiscusmc.hmcclaims.claim.Claim;
+import com.hibiscusmc.hmcclaims.claim.ClaimLoader;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.RawClaim;
 import com.hibiscusmc.hmcclaims.claim.UnloadedClaims;
@@ -67,14 +68,17 @@ public class ClaimLifecycleListener implements Listener {
 
     private final UserManager userManager;
 
+    private final ClaimLoader claimLoader;
+
     private volatile boolean started;
 
     @Inject
-    public ClaimLifecycleListener(ClaimManager claimManager, StorageHolder storageHolder, UnloadedClaims unloadedClaims, UserManager userManager, SchedulerUtil scheduler) {
+    public ClaimLifecycleListener(ClaimManager claimManager, StorageHolder storageHolder, UnloadedClaims unloadedClaims, UserManager userManager, ClaimLoader claimLoader, SchedulerUtil scheduler) {
         this.claimManager = claimManager;
         this.storageHolder = storageHolder;
         this.unloadedClaims = unloadedClaims;
         this.userManager = userManager;
+        this.claimLoader = claimLoader;
 
         scheduler.scheduleTimer(new Runnable() {
             private final static int BATCH_SIZE = 100;
@@ -231,7 +235,7 @@ public class ClaimLifecycleListener implements Listener {
                 }
             }
 
-            loadClaims(inWorld);
+            claimLoader.loadRawClaims(inWorld);
         }
     }
 
@@ -264,7 +268,7 @@ public class ClaimLifecycleListener implements Listener {
             return;
         }
 
-        loadClaims(chunkClaims);
+        claimLoader.loadRawClaims(chunkClaims);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -277,7 +281,7 @@ public class ClaimLifecycleListener implements Listener {
             return;
         }
 
-        loadClaims(rawClaims);
+        claimLoader.loadRawClaims(rawClaims);
     }
 
     private boolean isUnloadable(@NotNull Claim claim) {
@@ -332,35 +336,9 @@ public class ClaimLifecycleListener implements Listener {
             toLoad.addAll(unloadedClaims.at(world.getName(), ChunkUtil.getChunkKey(chunk.getX(), chunk.getZ())));
         }
 
-        loadClaims(toLoad);
+        claimLoader.loadRawClaims(toLoad);
     }
 
-    // Main thread only: the caches and the unloaded index aren't touched anywhere else.
-    private void loadClaims(@NotNull Collection<RawClaim> raws) {
-        for (RawClaim raw : List.copyOf(raws)) {
-            if (claimManager.getClaim(raw.claimId()).isPresent()) {
-                unindex(raw);
-                continue;
-            }
-
-            try {
-                Claim claim = raw.inflate(null);
-
-                claimManager.addClaimToCache(claim);
-
-                for (Claim subClaim : claim.subClaims()) {
-                    claimManager.addClaimToCache(subClaim);
-                }
-            } catch (RuntimeException ex) {
-                Logger.error("Couldn't load claim " + raw.claimId(), ex);
-                continue;
-            }
-
-            unindex(raw);
-        }
-    }
-
-    // Main thread only: the caches and the unloaded index aren't touched anywhere else.
     private void unloadClaims(@NotNull Collection<Claim> topLevelClaims, boolean sync) {
         List<RawClaim> raws = new ArrayList<>();
 
@@ -372,7 +350,7 @@ public class ClaimLifecycleListener implements Listener {
             }
 
             claimManager.removeClaimFromCache(claim);
-            index(raw);
+            claimLoader.indexUnloadedClaim(raw);
             raws.add(raw);
         }
 
@@ -404,57 +382,6 @@ public class ClaimLifecycleListener implements Listener {
             storage.claims().saveClaim(raw).join();
         } catch (RuntimeException ex) {
             Logger.error("Couldn't save claim " + raw.claimId() + " while unloading it", ex);
-        }
-    }
-
-    private void index(@NotNull RawClaim raw) {
-        unloadedClaims.players().computeIfAbsent(raw.owner(), k -> ConcurrentHashMap.newKeySet())
-                .add(raw);
-
-        Long2ObjectMap<Set<RawClaim>> chunks = unloadedClaims.chunks().computeIfAbsent(raw.worldName(), k ->
-                Long2ObjectMaps.synchronize(new Long2ObjectOpenHashMap<>())
-        );
-
-        for (int x = raw.minX() >> 4; x <= raw.maxX() >> 4; x++) {
-            for (int z = raw.minZ() >> 4; z <= raw.maxZ() >> 4; z++) {
-                chunks.computeIfAbsent(ChunkUtil.getChunkKey(x, z), k -> ConcurrentHashMap.newKeySet())
-                        .add(raw);
-            }
-        }
-    }
-
-    private void unindex(@NotNull RawClaim raw) {
-        UUID id = raw.claimId();
-
-        Set<RawClaim> playerClaims = unloadedClaims.players().get(raw.owner());
-        if (playerClaims != null) {
-            playerClaims.removeIf(r -> r.claimId().equals(id));
-
-            if (playerClaims.isEmpty()) {
-                unloadedClaims.players().remove(raw.owner());
-            }
-        }
-
-        Long2ObjectMap<Set<RawClaim>> chunks = unloadedClaims.chunks().get(raw.worldName());
-        if (chunks == null) {
-            return;
-        }
-
-        for (int x = raw.minX() >> 4; x <= raw.maxX() >> 4; x++) {
-            for (int z = raw.minZ() >> 4; z <= raw.maxZ() >> 4; z++) {
-                long key = ChunkUtil.getChunkKey(x, z);
-                Set<RawClaim> chunkClaims = chunks.get(key);
-
-                if (chunkClaims == null) {
-                    continue;
-                }
-
-                chunkClaims.removeIf(r -> r.claimId().equals(id));
-
-                if (chunkClaims.isEmpty()) {
-                    chunks.remove(key);
-                }
-            }
         }
     }
 }

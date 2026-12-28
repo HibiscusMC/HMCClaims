@@ -388,6 +388,151 @@ public class Messages {
 
         private ClaimBlocks claimBlocks = new ClaimBlocks();
 
+        private ClaimCommands claim = new ClaimCommands();
+
+        private Admin admin = new Admin();
+
+        @Getter
+        @Section
+        public static class ClaimCommands {
+
+            private String summary = """
+                    <prefix><gray>Claim <#d24c9f><name>
+
+                    <dark_gray><b>»</b> <gray>Owner: <white><owner>
+                    <dark_gray><b>»</b> <gray>Size: <white><total_x>x<total_z>
+                    <dark_gray><b>»</b> <gray>Members: <white><member_count>
+                    <dark_gray><b>»</b> <gray>Locked: <white><locked>
+                    <dark_gray><b>»</b> <gray>Created: <white><creation_date>""";
+
+            private String helpHeader = "<prefix><gray>Claim commands:";
+
+            private String helpLine = "<dark_gray><b>»</b> <#d24c9f>/claim <usage> <dark_gray>- <gray><description>";
+
+            private Map<String, HelpEntry> help = new MapUtil<String, HelpEntry>(new LinkedHashMap<>())
+                    .add("info", new HelpEntry("info", "Manage or look up this claim"))
+                    .add("show", new HelpEntry("show", "Show the corners of this claim"))
+                    .add("add", new HelpEntry("add <player>", "Add a member"))
+                    .add("remove", new HelpEntry("remove <player>", "Remove a member"))
+                    .add("ban", new HelpEntry("ban <player>", "Ban a player"))
+                    .add("unban", new HelpEntry("unban <player>", "Unban a player"))
+                    .add("kick", new HelpEntry("kick <player>", "Send a player out of this claim"))
+                    .add("leave", new HelpEntry("leave", "Leave this claim"))
+                    .add("lock", new HelpEntry("lock", "Lock this claim"))
+                    .add("unlock", new HelpEntry("unlock", "Unlock this claim"))
+                    .add("expand", new HelpEntry("expand <amount>", "Expand towards where you're looking"))
+                    .add("delete", new HelpEntry("delete", "Delete this claim"))
+                    .add("help", new HelpEntry("help", "Show this list"))
+                    .build();
+
+            private String cantLeaveOwnClaim = "<prefix><red>You can't leave your own claim!";
+
+            private String notAMember = "<prefix><red>You're not a member of this claim!";
+
+            private String left = "<prefix><gray>You left <white><claim></white>.";
+
+            private String playerNotBanned = "<prefix><red>This player isn't banned from this claim!";
+
+            private String memberUnbanned = "<prefix><green>Player <white><name></white> was unbanned from the claim <white><claim></white>!";
+
+            private String kickTargetOutside = "<prefix><red>Player <white><name></white> isn't inside this claim!";
+
+            private String cantKick = "<prefix><red>You can't kick this player!";
+
+            private String kicked = "<prefix><green>Player <white><name></white> was sent out of <white><claim></white>.";
+
+            private String kickedFromClaim = "<prefix><red>You were kicked out of <white><claim></white>.";
+
+            private String locked = "<prefix><gray>The claim <white><claim></white> is now <red>locked</red>.";
+
+            private String unlocked = "<prefix><gray>The claim <white><claim></white> is now <green>unlocked</green>.";
+
+            private String alreadyLocked = "<prefix><red>The claim <white><claim></white> is already locked!";
+
+            private String alreadyUnlocked = "<prefix><red>The claim <white><claim></white> is already unlocked!";
+        }
+
+        @Getter
+        @Section
+        public static class HelpEntry {
+
+            private String usage = "command";
+
+            private String description = "Command description";
+
+            public HelpEntry() {
+            }
+
+            public HelpEntry(String usage, String description) {
+                this.usage = usage;
+                this.description = description;
+            }
+        }
+
+        @Getter
+        @Section
+        public static class Admin {
+
+            private String claimNotFound = "<prefix><red>Claim not found! <gray>Use its full id or at least 8 characters of it.";
+
+            private String mustSpecifyClaim = "<prefix><red>You need to specify a claim!";
+
+            private String claimNotOwned = "<prefix><red>That claim doesn't belong to <white><name></white>!";
+
+            private String noClaims = "<prefix><red>Player <white><name></white> doesn't have any claims.";
+
+            private String lookupFailed = "<prefix><red>Couldn't look up <white><name></white>. See console for more information.";
+
+            private String listHeader = "<prefix><gray>Claims of <white><name></white> <dark_gray>(<gray><amount><dark_gray>) <gray>page <white><page>/<pages>";
+
+            private String listEntry = "<dark_gray><b>»</b> <#d24c9f><name> <dark_gray>(<gray><short_id><dark_gray>) <gray><world> <white><x>, <z> <dark_gray>| <white><total_x>x<total_z> <dark_gray>| <gray>Sub claims: <white><total_sub_claims> <info> <tp>";
+
+            private String infoButton = "<aqua>[Info]";
+
+            private String teleportButton = "<green>[TP]";
+
+            private String previousPageButton = "<yellow>[Previous]";
+
+            private String nextPageButton = "<yellow>[Next]";
+
+            private String pageButtons = "<previous> <next>";
+
+            private String details = """
+                    <prefix><gray>Claim <#d24c9f><name>
+
+                    <dark_gray><b>»</b> <gray>Id: <white><claim_id>
+                    <dark_gray><b>»</b> <gray>Owner: <white><owner>
+                    <dark_gray><b>»</b> <gray>Last online: <white><last_online>
+                    <dark_gray><b>»</b> <gray>World: <white><world>
+                    <dark_gray><b>»</b> <gray>Corners: <white><min_x>, <min_z> <gray>to <white><max_x>, <max_z>
+                    <dark_gray><b>»</b> <gray>Size: <white><total_x>x<total_z>
+                    <dark_gray><b>»</b> <gray>Members: <white><member_count>
+                    <dark_gray><b>»</b> <gray>Banned: <white><banned_count>
+                    <dark_gray><b>»</b> <gray>Sub claims: <white><total_sub_claims>
+                    <dark_gray><b>»</b> <gray>Locked: <white><locked>
+                    <dark_gray><b>»</b> <gray>Created: <white><creation_date>""";
+
+            private String copyTooltip = "<gray>Click to copy";
+
+            private String ownerOnline = "online now";
+
+            private String ownerUnknown = "unknown";
+
+            private String worldNotLoaded = "<prefix><red>The world <white><world></white> isn't loaded!";
+
+            private String teleported = "<prefix><gray>Teleported to <white><claim></white>.";
+
+            private String teleportFailed = "<prefix><red>Couldn't teleport you to that claim.";
+
+            private String deletePrompt = "<prefix><red>This will delete the claim <white><claim></white> of <white><name></white>. <confirm>\n<gray><command>";
+
+            private String deleteAllPrompt = "<prefix><red>This will delete all <white><amount></white> main claims of <white><name></white> and their sub claims. <confirm>\n<gray><command>";
+
+            private String confirmButton = "<dark_red>[Confirm]";
+
+            private String allDeleted = "<prefix><green>Deleted <white><amount></white> claims of <white><name></white>.";
+        }
+
         @Getter
         @Section
         public static class ClaimBlocks {

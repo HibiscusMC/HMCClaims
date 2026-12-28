@@ -2,7 +2,7 @@ package com.hibiscusmc.hmcclaims.form.impl;
 
 import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
-import com.hibiscusmc.hmcclaims.claim.ClaimManager;
+import com.hibiscusmc.hmcclaims.claim.ClaimTransfers;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.form.ClaimManageFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.FormTemplate;
@@ -32,7 +32,6 @@ import team.unnamed.inject.Inject;
 import team.unnamed.inject.Singleton;
 
 import java.util.Map;
-import java.util.UUID;
 
 @Singleton
 public class ClaimManageForm implements BaseForm {
@@ -53,9 +52,6 @@ public class ClaimManageForm implements BaseForm {
     protected FormInputs inputs;
 
     @Inject
-    protected ClaimManager claimManager;
-
-    @Inject
     protected UserManager userManager;
 
     @Inject
@@ -65,6 +61,10 @@ public class ClaimManageForm implements BaseForm {
     protected PlaceholderUtil placeholders;
     @Inject
     protected SchedulerUtil scheduler;
+
+    @Inject
+    private ClaimTransfers claimTransfers;
+
     @Inject
     protected TextUtil text;
     @Inject
@@ -239,8 +239,6 @@ public class ClaimManageForm implements BaseForm {
                         return;
                     }
 
-                    UUID oldOwner = claim.owner();
-
                     if (target.id().equals(claim.owner())) {
                         text.send(player, target.id().equals(player.getUniqueId())
                                 ? messages.claims().selfAlreadyOwner()
@@ -276,20 +274,13 @@ public class ClaimManageForm implements BaseForm {
                         return;
                     }
 
-                    claim.transfer(target);
-
                     text.send(player, messages.claims().claimTransferred(), Map.of(
                             "name", target.name(),
                             "player_head", "",
                             "claim", claim.name()
                     ));
 
-                    claimManager.transferClaim(claim, oldOwner, recipient);
-
-                    userManager.getUser(oldOwner).ifPresent(user -> userManager.calculateUsedBlocks(user));
-                    userManager.calculateUsedBlocks(recipient);
-
-                    EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.OWNER_TRANSFERRED, target.id()));
+                    claimTransfers.transferOwnership(claim, target, recipient);
 
                     formService.root(player, () -> forms.get(ClaimListForm.class).send(player));
                 },

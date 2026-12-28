@@ -52,11 +52,7 @@ public class ClaimEjector {
             return false;
         }
 
-        if (player.isInsideVehicle()) {
-            player.leaveVehicle();
-        }
-
-        player.teleportAsync(ejectLocation(player), PlayerTeleportEvent.TeleportCause.PLUGIN);
+        sendOut(player);
 
         Messages.Claims messages = messagesHolder.get().claims();
         String message = switch (denial) {
@@ -67,6 +63,17 @@ public class ClaimEjector {
         text.send(player, message, Map.of("claim", claim.name()));
 
         return true;
+    }
+
+    /**
+     * Sends the player to the eject location without telling them anything.
+     */
+    public void sendOut(@NotNull Player player) {
+        if (player.isInsideVehicle()) {
+            player.leaveVehicle();
+        }
+
+        player.teleportAsync(ejectLocation(player), PlayerTeleportEvent.TeleportCause.PLUGIN);
     }
 
     /**

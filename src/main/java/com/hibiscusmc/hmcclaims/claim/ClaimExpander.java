@@ -50,6 +50,9 @@ public class ClaimExpander {
     private UserManager userManager;
 
     @Inject
+    private ClaimAccess access;
+
+    @Inject
     private SelectionManager selectionManager;
 
     @Inject
@@ -80,7 +83,7 @@ public class ClaimExpander {
     /**
      * Validates the expansion and asks the player to confirm it.
      *
-     * @param player The owner of the claim.
+     * @param player The owner of the claim, or bypassing staff.
      * @param claim  The claim to expand.
      * @param face   The cardinal direction to expand towards.
      * @param amount The number of blocks to add.
@@ -96,7 +99,7 @@ public class ClaimExpander {
         }
 
         ClaimRegion region = plan.region();
-        User user = userManager.getUser(player.getUniqueId()).orElse(null);
+        User user = userManager.getUser(claim.owner()).orElse(null);
 
         Map<String, String> placeholders = new HashMap<>();
         placeholders.put("claim_name", claim.name());
@@ -105,7 +108,7 @@ public class ClaimExpander {
         placeholders.put("width", (region.maxX() - region.minX() + 1) + "");
         placeholders.put("length", (region.maxZ() - region.minZ() + 1) + "");
         placeholders.put("price", plan.price() + "");
-        placeholders.put("remaining_blocks", (userManager.getRemainingBlocks(user) - plan.price()) + "");
+        placeholders.put("remaining_blocks", user == null ? "?" : (userManager.getRemainingBlocks(user) - plan.price()) + "");
 
         Runnable cancelled = () -> text.send(player, messages.claims().expanding().cancelled());
 
@@ -142,7 +145,7 @@ public class ClaimExpander {
         Messages.Claims.Expanding messages = messagesHolder.get().claims().expanding();
 
         boolean registered = claimManager.getClaim(claim.claimId()).orElse(null) == claim;
-        if (!registered || !claim.owner().equals(player.getUniqueId())) {
+        if (!registered || !access.isOwner(player, claim)) {
             text.send(player, messages.unavailable());
             return;
         }
@@ -174,7 +177,7 @@ public class ClaimExpander {
             selectionManager.destroySelection(player);
         }
 
-        userManager.calculateUsedBlocks(player.getUniqueId());
+        userManager.getUser(claim.owner()).ifPresent(userManager::calculateUsedBlocks);
 
         boolean main = claim.main() == null;
 
@@ -209,7 +212,7 @@ public class ClaimExpander {
             }
 
             boolean registered = claimManager.getClaim(claim.claimId()).orElse(null) == claim;
-            if (!registered || !claim.owner().equals(player.getUniqueId()) || claim.region() != originalRegion) {
+            if (!registered || !access.isOwner(player, claim) || claim.region() != originalRegion) {
                 text.send(player, messagesHolder.get().claims().expanding().unavailable());
                 return;
             }
@@ -238,7 +241,7 @@ public class ClaimExpander {
             return failed(messages.resizing().withinMainClaim());
         }
 
-        if (claimManager.isOverlapping(region, player.getUniqueId(), sub, claim)) {
+        if (claimManager.isOverlapping(region, claim.owner(), sub, claim)) {
             return failed(messages.selecting().claimOverlaps());
         }
 
@@ -246,7 +249,13 @@ public class ClaimExpander {
             return new Plan(region, 0, null);
         }
 
-        ClaimDistanceCheck distanceCheck = claimManager.checkResizeDistance(region, player.getUniqueId(), claim);
+        long price = region.getSurfaceArea() - claim.region().getSurfaceArea();
+
+        if (!claim.owner().equals(player.getUniqueId())) {
+            return new Plan(region, price, null);
+        }
+
+        ClaimDistanceCheck distanceCheck = claimManager.checkResizeDistance(region, claim.owner(), claim);
 
         List<NearbyClaim> unapproved = findUnapprovedClaims(distanceCheck.refused(), approvedOwners);
         if (approvals.hasOfflineOwner(unapproved)) {
@@ -255,12 +264,11 @@ public class ClaimExpander {
             return new Plan(null, 0, new Problem(messages.selecting().claimTooCloseOffline(), Map.of("distance", distance + "")));
         }
 
-        User user = userManager.getUser(player.getUniqueId()).orElse(null);
+        User user = userManager.getUser(claim.owner()).orElse(null);
         if (user == null) {
             return failed(messages.expanding().unavailable());
         }
 
-        long price = region.getSurfaceArea() - claim.region().getSurfaceArea();
         long current = userManager.getRemainingBlocks(user);
 
         if (price > current) {

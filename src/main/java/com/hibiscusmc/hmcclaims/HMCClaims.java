@@ -1,11 +1,16 @@
 package com.hibiscusmc.hmcclaims;
 
 import com.hibiscusmc.hmcclaims.claim.ClaimAccess;
+import com.hibiscusmc.hmcclaims.claim.ClaimAdministration;
 import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
+import com.hibiscusmc.hmcclaims.claim.ClaimBans;
 import com.hibiscusmc.hmcclaims.claim.ClaimDistanceNotifier;
 import com.hibiscusmc.hmcclaims.claim.ClaimExpander;
+import com.hibiscusmc.hmcclaims.claim.ClaimInspector;
+import com.hibiscusmc.hmcclaims.claim.ClaimLoader;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
+import com.hibiscusmc.hmcclaims.claim.ClaimTransfers;
 import com.hibiscusmc.hmcclaims.claim.NearbyClaimInspector;
 import com.hibiscusmc.hmcclaims.claim.UnloadedClaims;
 import com.hibiscusmc.hmcclaims.claim.permission.PermissionRegistry;
@@ -134,6 +139,11 @@ public final class HMCClaims extends JavaPlugin implements Module {
         binder.bind(UnloadedClaims.class).to(UnloadedClaims.class);
         binder.bind(UserManager.class).to(UserManager.class);
         binder.bind(ClaimAccess.class).to(ClaimAccess.class);
+        binder.bind(ClaimLoader.class).to(ClaimLoader.class);
+        binder.bind(ClaimBans.class).to(ClaimBans.class);
+        binder.bind(ClaimTransfers.class).to(ClaimTransfers.class);
+        binder.bind(ClaimInspector.class).to(ClaimInspector.class);
+        binder.bind(ClaimAdministration.class).to(ClaimAdministration.class);
 
         binder.bind(InputManager.class);
     }

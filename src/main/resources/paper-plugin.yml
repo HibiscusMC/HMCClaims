@@ -26,3 +26,149 @@ dependencies:
     Vault:
       load: BEFORE
       required: false
+
+permissions:
+  hmcclaims.admin:
+    description: "Every staff permission of HMCClaims"
+    default: op
+    children:
+      hmcclaims.commands.claimblocks.other: true
+      hmcclaims.commands.claimblocks.set: true
+      hmcclaims.commands.claimblocks.add: true
+      hmcclaims.commands.claimblocks.remove: true
+      hmcclaims.commands.admin: true
+      hmcclaims.commands.admin.reload: true
+      hmcclaims.commands.admin.bypass: true
+      hmcclaims.commands.admin.list: true
+      hmcclaims.commands.admin.info: true
+      hmcclaims.commands.admin.tp: true
+      hmcclaims.commands.admin.delete: true
+      hmcclaims.commands.admin.transfer: true
+
+  hmcclaims.commands.claim:
+    description: "Use /claim"
+    default: true
+
+  hmcclaims.commands.claim.help:
+    description: "List the claim commands"
+    default: true
+
+  hmcclaims.commands.claim.info:
+    description: "View a claim"
+    default: true
+
+  hmcclaims.commands.claim.delete:
+    description: "Delete your claim"
+    default: true
+
+  hmcclaims.commands.claim.expand:
+    description: "Expand your claim"
+    default: true
+
+  hmcclaims.commands.claim.approve:
+    description: "Approve a nearby claim"
+    default: true
+
+  hmcclaims.commands.claim.deny:
+    description: "Deny a nearby claim"
+    default: true
+
+  hmcclaims.commands.claim.add:
+    description: "Add members to a claim"
+    default: true
+
+  hmcclaims.commands.claim.remove:
+    description: "Remove members from a claim"
+    default: true
+
+  hmcclaims.commands.claim.leave:
+    description: "Leave a claim you are a member of"
+    default: true
+
+  hmcclaims.commands.claim.ban:
+    description: "Ban players from a claim"
+    default: true
+
+  hmcclaims.commands.claim.unban:
+    description: "Unban players from a claim"
+    default: true
+
+  hmcclaims.commands.claim.kick:
+    description: "Send players out of a claim"
+    default: true
+
+  hmcclaims.commands.claim.lock:
+    description: "Lock your claim"
+    default: true
+
+  hmcclaims.commands.claim.unlock:
+    description: "Unlock your claim"
+    default: true
+
+  hmcclaims.commands.claim.show:
+    description: "Show the corners of a claim"
+    default: true
+
+  hmcclaims.commands.claim.cancelresize:
+    description: "Leave resize mode"
+    default: true
+
+  hmcclaims.commands.list:
+    description: "List your claims"
+    default: true
+
+  hmcclaims.commands.claimblocks:
+    description: "View your claim blocks"
+    default: true
+
+  hmcclaims.commands.claimblocks.buy:
+    description: "Buy claim blocks"
+    default: true
+
+  hmcclaims.commands.claimblocks.other:
+    description: "View other players' claim blocks"
+    default: op
+
+  hmcclaims.commands.claimblocks.set:
+    description: "Set a player's claim blocks"
+    default: op
+
+  hmcclaims.commands.claimblocks.add:
+    description: "Give claim blocks to a player"
+    default: op
+
+  hmcclaims.commands.claimblocks.remove:
+    description: "Take claim blocks from a player"
+    default: op
+
+  hmcclaims.commands.admin:
+    description: "Use /hmcclaims"
+    default: op
+
+  hmcclaims.commands.admin.reload:
+    description: "Reload the plugin"
+    default: op
+
+  hmcclaims.commands.admin.bypass:
+    description: "Toggle claim bypass"
+    default: op
+
+  hmcclaims.commands.admin.list:
+    description: "List a player's claims"
+    default: op
+
+  hmcclaims.commands.admin.info:
+    description: "View the details of any claim"
+    default: op
+
+  hmcclaims.commands.admin.tp:
+    description: "Teleport to any claim"
+    default: op
+
+  hmcclaims.commands.admin.delete:
+    description: "Delete players' claims"
+    default: op
+
+  hmcclaims.commands.admin.transfer:
+    description: "Transfer any claim to another player"
+    default: op

@@ -3,14 +3,13 @@ package com.hibiscusmc.hmcclaims.listener;
 import com.hibiscusmc.hmcclaims.api.event.ClaimDeleteEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
 import com.hibiscusmc.hmcclaims.claim.ClaimApprovals;
-import com.hibiscusmc.hmcclaims.claim.ClaimManager;
+import com.hibiscusmc.hmcclaims.claim.ClaimInspector;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacement;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
 import com.hibiscusmc.hmcclaims.claim.NearbyClaimInspector;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.Settings;
 import com.hibiscusmc.hmcclaims.marker.BlockMarker;
-import com.hibiscusmc.hmcclaims.marker.MarkType;
 import com.hibiscusmc.hmcclaims.selection.DisabledWorlds;
 import com.hibiscusmc.hmcclaims.selection.Selection;
 import com.hibiscusmc.hmcclaims.selection.SelectionManager;
@@ -38,14 +37,14 @@ import org.jetbrains.annotations.NotNull;
 import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Handles all player-driven interactions related to claim selection and inspection.
  */
 public class PlayerSelectionListener implements Listener {
+
+    private static final long INSPECTION_MARK_MILLIS = TimeUnit.SECONDS.toMillis(5);
 
     @Inject
     private BlockMarker marker;
@@ -54,10 +53,10 @@ public class PlayerSelectionListener implements Listener {
     private SelectionManager selectionManager;
 
     @Inject
-    private ClaimManager claimManager;
+    private ClaimPlacer claimPlacer;
 
     @Inject
-    private ClaimPlacer claimPlacer;
+    private ClaimInspector claimInspector;
 
     @Inject
     private ClaimApprovals approvals;
@@ -112,7 +111,7 @@ public class PlayerSelectionListener implements Listener {
                 return;
             }
 
-            if (!inspectClaimsAt(player, location)) {
+            if (!claimInspector.inspectClaimsAt(player, location, INSPECTION_MARK_MILLIS)) {
                 text.send(player, messages.claims().notClaimed());
             }
 
@@ -133,7 +132,7 @@ public class PlayerSelectionListener implements Listener {
                 return;
             }
 
-            inspectClaimsAt(player, block.getLocation());
+            claimInspector.inspectClaimsAt(player, block.getLocation(), INSPECTION_MARK_MILLIS);
             return;
         }
 
@@ -320,33 +319,5 @@ public class PlayerSelectionListener implements Listener {
             selectionManager.destroySelection(player);
             text.send(player, messagesHolder.get().claims().selecting().selectionRemoved());
         }
-    }
-
-    private boolean inspectClaimsAt(Player player, Location location) {
-        List<Claim> claims = claimManager.getClaimsAt(location);
-        if (claims.isEmpty()) {
-            return false;
-        }
-
-        Messages messages = messagesHolder.get();
-
-        for (Claim claim : claims) {
-            if (claims.size() == 1 || claim.main() != null) {
-                String ownerName = claimManager.resolveOwnerName(claim.claimId(), claim.owner());
-
-                text.send(player, messages.claims().ownedBy(), Map.of(
-                        "name", claim.name(),
-                        "owner", ownerName
-                ));
-            }
-
-            if (claim.owner().equals(player.getUniqueId())) {
-                marker.mark(player, claim.region().getLCornerBlocks(), claim.main() != null ? MarkType.INSPECT_SUB : MarkType.INSPECT, TimeUnit.SECONDS.toMillis(5));
-            } else {
-                marker.mark(player, claim.region().getLCornerBlocks(), claim.main() != null ? MarkType.INSPECT_SUB_OTHER : MarkType.INSPECT_OTHER, TimeUnit.SECONDS.toMillis(5));
-            }
-        }
-
-        return true;
     }
 }

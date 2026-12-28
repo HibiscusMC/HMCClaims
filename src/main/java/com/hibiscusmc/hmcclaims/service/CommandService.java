@@ -3,6 +3,12 @@ package com.hibiscusmc.hmcclaims.service;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.command.CommandClass;
 import com.hibiscusmc.hmcclaims.command.CommandMessages;
+import com.hibiscusmc.hmcclaims.command.argument.BannedClaimMemberParser;
+import com.hibiscusmc.hmcclaims.command.argument.BannedMember;
+import com.hibiscusmc.hmcclaims.command.argument.ClaimId;
+import com.hibiscusmc.hmcclaims.command.argument.ClaimIdOrAll;
+import com.hibiscusmc.hmcclaims.command.argument.ClaimIdOrAllParser;
+import com.hibiscusmc.hmcclaims.command.argument.ClaimIdParser;
 import com.hibiscusmc.hmcclaims.command.argument.ClaimMemberParser;
 import com.hibiscusmc.hmcclaims.command.argument.Member;
 import com.hibiscusmc.hmcclaims.command.argument.PlayerName;
@@ -34,6 +40,15 @@ public class CommandService implements Service {
     @Inject
     private ClaimMemberParser claimMemberParser;
 
+    @Inject
+    private BannedClaimMemberParser bannedClaimMemberParser;
+
+    @Inject
+    private ClaimIdParser claimIdParser;
+
+    @Inject
+    private ClaimIdOrAllParser claimIdOrAllParser;
+
     @Override
     public void start() {
         PaperCommandManager manager = PaperCommandManager.builder(plugin)
@@ -41,7 +56,10 @@ public class CommandService implements Service {
                 .instances(moduleInjector::getInstance)
                 .arguments(registry -> registry
                         .bindQualifiedParser(String.class, PlayerName.class, playerNameParser)
-                        .bindQualifiedParser(ClaimMember.class, Member.class, claimMemberParser))
+                        .bindQualifiedParser(String.class, ClaimId.class, claimIdParser)
+                        .bindQualifiedParser(String.class, ClaimIdOrAll.class, claimIdOrAllParser)
+                        .bindQualifiedParser(ClaimMember.class, Member.class, claimMemberParser)
+                        .bindQualifiedParser(ClaimMember.class, BannedMember.class, bannedClaimMemberParser))
                 .build();
 
         for (CommandClass command : commands) {

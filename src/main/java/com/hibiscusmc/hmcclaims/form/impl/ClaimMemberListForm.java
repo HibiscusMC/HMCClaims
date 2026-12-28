@@ -3,6 +3,7 @@ package com.hibiscusmc.hmcclaims.form.impl;
 import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
 import com.hibiscusmc.hmcclaims.claim.ClaimAccess;
+import com.hibiscusmc.hmcclaims.claim.ClaimBans;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.permission.Permission;
 import com.hibiscusmc.hmcclaims.claim.role.ClaimRole;
@@ -26,7 +27,7 @@ import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
 import com.hibiscusmc.hmcclaims.util.SchedulerUtil;
 import com.hibiscusmc.hmcclaims.util.StringUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
-import it.unimi.dsi.fastutil.objects.Object2BooleanArrayMap;
+import net.minecraft.server.players.NameAndId;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -35,7 +36,6 @@ import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 import team.unnamed.inject.Singleton;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +69,10 @@ public class ClaimMemberListForm implements BaseForm {
     private PlaceholderUtil placeholders;
     @Inject
     private SchedulerUtil scheduler;
+
+    @Inject
+    private ClaimBans claimBans;
+
     @Inject
     private TextUtil text;
 
@@ -309,14 +313,7 @@ public class ClaimMemberListForm implements BaseForm {
             return;
         }
 
-        member.role(claim.roleRegistry().defaultRole());
-        member.permissions(new Object2BooleanArrayMap<>());
-        member.joinedTimestamp(Instant.now());
-        member.banned(true);
-
-        storageHolder.get().claims().saveMembers(claim);
-
-        EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_BANNED, member.uuid()));
+        claimBans.banPlayer(claim, new NameAndId(member.uuid(), member.lastKnownName()));
 
         text.send(player, messagesHolder.get().claims().memberBanned(), Map.of(
                 "name", member.lastKnownName(),

@@ -1,7 +1,7 @@
 package com.hibiscusmc.hmcclaims.gui.impl;
 
-import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
+import com.hibiscusmc.hmcclaims.claim.ClaimBans;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
 import com.hibiscusmc.hmcclaims.claim.permission.Permission;
 import com.hibiscusmc.hmcclaims.config.Messages;
@@ -13,9 +13,6 @@ import com.hibiscusmc.hmcclaims.gui.GuiMetadata;
 import com.hibiscusmc.hmcclaims.gui.GuiRegistry;
 import com.hibiscusmc.hmcclaims.input.Input;
 import com.hibiscusmc.hmcclaims.input.InputManager;
-import com.hibiscusmc.hmcclaims.storage.Storage;
-import com.hibiscusmc.hmcclaims.storage.StorageHolder;
-import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.ItemUtil;
 import com.hibiscusmc.hmcclaims.util.MapUtil;
 import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
@@ -43,7 +40,6 @@ import xyz.xenondevs.invui.item.ItemWrapper;
 import xyz.xenondevs.invui.util.TriConsumer;
 import xyz.xenondevs.invui.window.Window;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -63,9 +59,6 @@ public class ClaimBannedListGui extends ClaimListGui {
     private ConfigHolder<Messages> messagesHolder;
 
     @Inject
-    private StorageHolder storageHolder;
-
-    @Inject
     private GuiRegistry guis;
 
     @Inject
@@ -75,6 +68,10 @@ public class ClaimBannedListGui extends ClaimListGui {
     private PlaceholderUtil placeholders;
     @Inject
     private SchedulerUtil scheduler;
+
+    @Inject
+    private ClaimBans claimBans;
+
     @Inject
     private TextUtil text;
 
@@ -299,10 +296,7 @@ public class ClaimBannedListGui extends ClaimListGui {
                             return;
                         }
 
-                        claim.removeMember(member.uuid());
-                        storageHolder.get().claims().saveMembers(claim);
-
-                        EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_REMOVED, member.uuid()));
+                        claimBans.unbanMember(claim, member);
                         open(click.player(), metadata);
                     })
                     .build());
@@ -364,20 +358,7 @@ public class ClaimBannedListGui extends ClaimListGui {
                                     }
 
                                     if (!claimMember.banned()) {
-                                        if (existing == null) {
-                                            claim.addMember(claimMember);
-                                        }
-
-                                        claimMember.role(claim.roleRegistry().defaultRole());
-                                        claimMember.permissions(new Object2BooleanArrayMap<>());
-                                        claimMember.joinedTimestamp(Instant.now());
-                                        claimMember.banned(true);
-
-                                        Storage storage = storageHolder.get();
-                                        storage.claims()
-                                                .saveMembers(claim);
-
-                                        EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_BANNED, claimMember.uuid()));
+                                        claimBans.banPlayer(claim, member);
 
                                         text.send(player, messagesHolder.get().claims().memberBanned(), Map.of(
                                                 "name", member.name(),

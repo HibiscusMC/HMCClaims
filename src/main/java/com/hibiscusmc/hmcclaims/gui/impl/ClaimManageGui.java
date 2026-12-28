@@ -2,7 +2,7 @@ package com.hibiscusmc.hmcclaims.gui.impl;
 
 import com.hibiscusmc.hmcclaims.api.event.ClaimAccessChangeEvent;
 import com.hibiscusmc.hmcclaims.claim.Claim;
-import com.hibiscusmc.hmcclaims.claim.ClaimManager;
+import com.hibiscusmc.hmcclaims.claim.ClaimTransfers;
 import com.hibiscusmc.hmcclaims.config.ConfigItem;
 import com.hibiscusmc.hmcclaims.config.Messages;
 import com.hibiscusmc.hmcclaims.config.gui.ClaimManageConfig;
@@ -41,7 +41,6 @@ import xyz.xenondevs.invui.window.Window;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -64,9 +63,6 @@ public class ClaimManageGui extends ClaimListGui {
 
     @Inject
     protected SelectionManager selectionManager;
-
-    @Inject
-    protected ClaimManager claimManager;
     @Inject
     protected InputManager inputManager;
     @Inject
@@ -74,6 +70,10 @@ public class ClaimManageGui extends ClaimListGui {
 
     @Inject
     protected SchedulerUtil scheduler;
+
+    @Inject
+    private ClaimTransfers claimTransfers;
+
     @Inject
     protected TextUtil text;
     @Inject
@@ -305,8 +305,6 @@ public class ClaimManageGui extends ClaimListGui {
                                         return;
                                     }
 
-                                    UUID oldOwnerId = claim.owner();
-
                                     if (member.id().equals(claim.owner())) {
                                         text.send(player, member.id().equals(player.getUniqueId()) ?
                                                 messages.claims().selfAlreadyOwner() :
@@ -343,20 +341,13 @@ public class ClaimManageGui extends ClaimListGui {
                                         return;
                                     }
 
-                                    claim.transfer(member);
-
                                     text.send(player, messages.claims().claimTransferred(), Map.of(
                                             "name", member.name(),
                                             "player_head", "<head:" + member.name() + ">",
                                             "claim", claim.name()
                                     ));
 
-                                    claimManager.transferClaim(claim, oldOwnerId, recipient);
-
-                                    userManager.getUser(oldOwnerId).ifPresent(user -> userManager.calculateUsedBlocks(user));
-                                    userManager.calculateUsedBlocks(recipient);
-
-                                    EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.OWNER_TRANSFERRED, member.id()));
+                                    claimTransfers.transferOwnership(claim, member, recipient);
                                 });
                     });
 
