@@ -71,7 +71,7 @@ public class DialogsFormConfig extends FormTemplate {
     private Confirmation expandClaim = new Confirmation(
             "Expand <claim_name>",
             List.of(
-                    "<gray>Expand <white><claim_name></white> by <white><amount></white> blocks to the <white><direction></white>?",
+                    "<gray>Expand <white><claim_name></white> by <white><amount></white> block(s) to the <white><direction></white>?",
                     "",
                     "<gray>New size: <white><width>x<length>",
                     "<gray>Price: <white><price></white> claim blocks <dark_gray>(<remaining_blocks> left after)"
@@ -83,7 +83,7 @@ public class DialogsFormConfig extends FormTemplate {
     private Confirmation shrinkClaim = new Confirmation(
             "Shrink <claim_name>",
             List.of(
-                    "<gray>Shrink <white><claim_name></white> by <white><amount></white> blocks from the <white><direction></white>?",
+                    "<gray>Shrink <white><claim_name></white> by <white><amount></white> block(s) from the <white><direction></white>?",
                     "",
                     "<gray>New size: <white><width>x<length>",
                     "<gray>Refund: <white><refund></white> claim blocks"

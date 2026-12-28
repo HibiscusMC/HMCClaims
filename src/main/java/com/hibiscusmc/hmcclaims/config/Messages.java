@@ -256,9 +256,9 @@ public class Messages {
 
             private String cancelled = "<prefix><gray>Expansion cancelled.";
 
-            private String expanded = "<prefix><gray>The claim <#d24c9f><name> <gray>has been expanded <#d24c9f><amount> <gray>blocks <#d24c9f><direction><gray>! Price: <#d24c9f><price>";
+            private String expanded = "<prefix><gray>The claim <#d24c9f><name> <gray>has been expanded <#d24c9f><amount> <gray>block(s) <#d24c9f><direction><gray>! Price: <#d24c9f><price>";
 
-            private String subExpanded = "<prefix><gray>The sub claim <#d24c9f><name> <gray>has been expanded <#d24c9f><amount> <gray>blocks <#d24c9f><direction><gray>!";
+            private String subExpanded = "<prefix><gray>The sub claim <#d24c9f><name> <gray>has been expanded <#d24c9f><amount> <gray>block(s) <#d24c9f><direction><gray>!";
 
             private Map<String, String> directions = MapUtil.ordered(
                     "north", "north",
@@ -276,9 +276,9 @@ public class Messages {
 
             private String cancelled = "<prefix><gray>Shrinking cancelled.";
 
-            private String shrunk = "<prefix><gray>The claim <#d24c9f><name> <gray>has been shrunk <#d24c9f><amount> <gray>blocks from the <#d24c9f><direction><gray>! Refunded: <#d24c9f><refund>";
+            private String shrunk = "<prefix><gray>The claim <#d24c9f><name> <gray>has been shrunk <#d24c9f><amount> <gray>block(s) from the <#d24c9f><direction><gray>! Refunded: <#d24c9f><refund>";
 
-            private String subShrunk = "<prefix><gray>The sub claim <#d24c9f><name> <gray>has been shrunk <#d24c9f><amount> <gray>blocks from the <#d24c9f><direction><gray>!";
+            private String subShrunk = "<prefix><gray>The sub claim <#d24c9f><name> <gray>has been shrunk <#d24c9f><amount> <gray>block(s) from the <#d24c9f><direction><gray>!";
         }
 
         @Getter

@@ -318,7 +318,7 @@ public class ClaimAdministration {
 
         text.send(sender, messages.claims().claimTransferred(), Map.of(
                 "name", target.name(),
-                "player_head", "",
+                "player_head", "<head:" + target.name() + ">",
                 "claim", claim.name()
         ));
     }
