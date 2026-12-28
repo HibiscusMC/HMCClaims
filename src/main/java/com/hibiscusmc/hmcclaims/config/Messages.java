@@ -3,6 +3,7 @@ package com.hibiscusmc.hmcclaims.config;
 import com.hibiscusmc.hmcclaims.util.MapUtil;
 import lombok.Getter;
 import team.hypox.config.core.ConfigValue;
+import team.hypox.config.core.annotation.AddedIn;
 import team.hypox.config.core.annotation.Config;
 import team.hypox.config.core.annotation.Key;
 import team.hypox.config.core.annotation.Migration;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 @Getter
-@Config(version = 3)
+@Config(version = 4)
 @SuppressWarnings({"FieldMayBeFinal"})
 public class Messages {
 
@@ -103,6 +104,8 @@ public class Messages {
 
         private String ejectedLocked = "<prefix><red>The claim <white><claim></white> is locked, so you were sent out of it.";
 
+        private String claimReceived = "<prefix><green>You received the claim <white><claim></white>!";
+
         private String invalidClaimName = "<prefix><red>Claim names must be between 2 and 40 characters long!";
 
         private String invalidRoleName = "<prefix><red>Role names must be between 2 and 40 characters long!";
@@ -118,6 +121,8 @@ public class Messages {
         private Resizing resizing = new Resizing();
 
         private Expanding expanding = new Expanding();
+
+        private Shrinking shrinking = new Shrinking();
 
         private Approval approval = new Approval();
 
@@ -261,6 +266,19 @@ public class Messages {
                     "east", "east",
                     "west", "west"
             );
+        }
+
+        @Getter
+        @Section
+        public static class Shrinking {
+
+            private String unavailable = "<prefix><red>This claim can't be shrunk anymore.";
+
+            private String cancelled = "<prefix><gray>Shrinking cancelled.";
+
+            private String shrunk = "<prefix><gray>The claim <#d24c9f><name> <gray>has been shrunk <#d24c9f><amount> <gray>blocks from the <#d24c9f><direction><gray>! Refunded: <#d24c9f><refund>";
+
+            private String subShrunk = "<prefix><gray>The sub claim <#d24c9f><name> <gray>has been shrunk <#d24c9f><amount> <gray>blocks from the <#d24c9f><direction><gray>!";
         }
 
         @Getter
@@ -409,6 +427,7 @@ public class Messages {
 
             private String helpLine = "<dark_gray><b>»</b> <#d24c9f>/claim <usage> <dark_gray>- <gray><description>";
 
+            @AddedIn(version = 4, values = {"rename", "transfer", "shrink", "trusted"})
             private Map<String, HelpEntry> help = new MapUtil<String, HelpEntry>(new LinkedHashMap<>())
                     .add("info", new HelpEntry("info", "Manage or look up this claim"))
                     .add("show", new HelpEntry("show", "Show the corners of this claim"))
@@ -422,8 +441,22 @@ public class Messages {
                     .add("unlock", new HelpEntry("unlock", "Unlock this claim"))
                     .add("expand", new HelpEntry("expand <amount>", "Expand towards where you're looking"))
                     .add("delete", new HelpEntry("delete", "Delete this claim"))
+                    .add("rename", new HelpEntry("rename <name>", "Rename this claim"))
+                    .add("transfer", new HelpEntry("transfer <player>", "Give this claim to another player"))
+                    .add("shrink", new HelpEntry("shrink <amount>", "Shrink from the side you're looking at"))
+                    .add("trusted", new HelpEntry("trusted [page]", "List the claims you're trusted in"))
                     .add("help", new HelpEntry("help", "Show this list"))
                     .build();
+
+            private String renamed = "<prefix><gray>The claim is now called <white><claim></white>.";
+
+            private String transferPrompt = "<prefix><red>This will transfer the claim <white><claim></white> to <white><name></white>. You can't undo this yourself. <confirm>\n<gray><command>";
+
+            private String noTrustedClaims = "<prefix><gray>You're not trusted in any claim.";
+
+            private String trustedHeader = "<prefix><gray>Claims you're trusted in <dark_gray>(<gray><amount><dark_gray>) <gray>page <white><page>/<pages>";
+
+            private String trustedEntry = "<dark_gray><b>»</b> <#d24c9f><name> <gray>owned by <white><owner> <dark_gray>| <gray><world> <white><x>, <z>";
 
             private String cantLeaveOwnClaim = "<prefix><red>You can't leave your own claim!";
 
@@ -530,6 +563,18 @@ public class Messages {
 
             private String confirmButton = "<dark_red>[Confirm]";
 
+            private String invalidDays = "<prefix><red>The amount of days must be at least 1!";
+
+            private String inactiveLookupFailed = "<prefix><red>Couldn't look up the inactive players. See console for more information.";
+
+            private String noInactiveOwners = "<prefix><gray>No claim owner has been offline for more than <white><days></white> days.";
+
+            private String inactiveHeader = "<prefix><gray>Owners offline for more than <white><days></white> days <dark_gray>(<gray><amount><dark_gray>) <gray>page <white><page>/<pages>";
+
+            private String inactiveEntry = "<dark_gray><b>»</b> <#d24c9f><name> <dark_gray>| <gray>Last online: <white><last_online> <dark_gray>| <gray>Claims: <white><amount> <claims>";
+
+            private String claimsButton = "<aqua>[Claims]";
+
             private String allDeleted = "<prefix><green>Deleted <white><amount></white> claims of <white><name></white>.";
         }
 
@@ -627,6 +672,8 @@ public class Messages {
 
         private ExpandClaim expandClaim = new ExpandClaim();
 
+        private ShrinkClaim shrinkClaim = new ShrinkClaim();
+
         @Getter
         @Section
         public static class Confirm {
@@ -659,6 +706,29 @@ public class Messages {
             private Map<String, Button> buttons = MapUtil.ordered(
                     "confirm", new Button(
                             "Expand", "Click to expand the claim"
+                    ),
+                    "cancel", new Button(
+                            "Cancel", "Click to keep the claim as it is"
+                    )
+            );
+        }
+
+        @Getter
+        @Section
+        public static class ShrinkClaim {
+
+            private String title = "Shrink <claim_name>";
+
+            private List<String> body = List.of(
+                    "<gray>Shrink <white><claim_name></white> by <white><amount></white> blocks from the <white><direction></white>?",
+                    "",
+                    "<gray>New size: <white><width>x<length>",
+                    "<gray>Refund: <white><refund></white> claim blocks"
+            );
+
+            private Map<String, Button> buttons = MapUtil.ordered(
+                    "confirm", new Button(
+                            "Shrink", "Click to shrink the claim"
                     ),
                     "cancel", new Button(
                             "Cancel", "Click to keep the claim as it is"

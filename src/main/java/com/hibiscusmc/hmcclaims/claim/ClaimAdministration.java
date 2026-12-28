@@ -5,6 +5,7 @@ import com.hibiscusmc.hmcclaims.storage.StorageHolder;
 import com.hibiscusmc.hmcclaims.user.PlayerResolver;
 import com.hibiscusmc.hmcclaims.user.User;
 import com.hibiscusmc.hmcclaims.user.UserManager;
+import com.hibiscusmc.hmcclaims.util.ChatPages;
 import com.hibiscusmc.hmcclaims.util.Logger;
 import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
 import com.hibiscusmc.hmcclaims.util.SchedulerUtil;
@@ -28,10 +29,13 @@ import team.unnamed.inject.Inject;
 import team.unnamed.inject.Singleton;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -41,8 +45,6 @@ import java.util.function.Consumer;
  */
 @Singleton
 public class ClaimAdministration {
-
-    private static final int CLAIMS_PER_PAGE = 10;
 
     private static final String ALL_CLAIMS = "all";
 
@@ -71,10 +73,19 @@ public class ClaimAdministration {
     private PlaceholderUtil placeholders;
 
     @Inject
+    private UnloadedClaims unloadedClaims;
+
+    @Inject
+    private ChatPages chatPages;
+
+    @Inject
     private ConfigHolder<Messages> messagesHolder;
 
     @Inject
     private TextUtil text;
+
+    private record InactiveOwner(UUID owner, String name, Instant lastOnline, int claimCount) {
+    }
 
     public void listClaims(@NotNull CommandSender sender, @NotNull String playerName, int page) {
         resolveTarget(sender, playerName, target -> sendClaimList(sender, target, page));
@@ -182,6 +193,114 @@ public class ClaimAdministration {
         });
     }
 
+    /**
+     * Lists the owners of main claims who are offline and haven't been online for more than the days, oldest first.
+     * Claims are counted without loading them.
+     */
+    public void listInactiveOwners(@NotNull CommandSender sender, int days, int page) {
+        Messages.Commands.Admin messages = messagesHolder.get().commands().admin();
+
+        if (days < 1) {
+            text.send(sender, messages.invalidDays());
+            return;
+        }
+
+        Instant now = Instant.now();
+        Instant cutoff = days >= ChronoUnit.DAYS.between(Instant.EPOCH, now)
+                ? Instant.EPOCH
+                : now.minus(days, ChronoUnit.DAYS);
+
+        storageHolder.get().users().getUsersLastOnlineBefore(cutoff)
+                .whenComplete((users, failure) -> scheduler.schedule(() -> {
+                    if (failure != null) {
+                        Logger.error("Couldn't look up the inactive players", failure);
+                        text.send(sender, messages.inactiveLookupFailed());
+                        return;
+                    }
+
+                    sendInactiveList(sender, findInactiveOwners(users, cutoff), days, page);
+                }));
+    }
+
+    private List<InactiveOwner> findInactiveOwners(List<User> storedUsers, Instant cutoff) {
+        Map<UUID, User> stored = new HashMap<>();
+
+        for (User user : storedUsers) {
+            stored.put(user.uuid(), user);
+        }
+
+        List<InactiveOwner> inactive = new ArrayList<>();
+
+        for (Map.Entry<UUID, Integer> owned : countMainClaims().entrySet()) {
+            UUID owner = owned.getKey();
+
+            if (Bukkit.getPlayer(owner) != null) {
+                continue;
+            }
+
+            User user = userManager.getUser(owner).orElse(stored.get(owner));
+
+            if (user == null || user.lastOnline() == null || !user.lastOnline().isBefore(cutoff)) {
+                continue;
+            }
+
+            inactive.add(new InactiveOwner(owner, user.lastKnownName(), user.lastOnline(), owned.getValue()));
+        }
+
+        inactive.sort(Comparator.comparing(InactiveOwner::lastOnline).thenComparing(InactiveOwner::owner));
+
+        return inactive;
+    }
+
+    private Map<UUID, Integer> countMainClaims() {
+        Map<UUID, Integer> counts = new HashMap<>();
+
+        for (Claim claim : claimManager.claims().values()) {
+            if (claim.main() == null) {
+                counts.merge(claim.owner(), 1, Integer::sum);
+            }
+        }
+
+        for (Set<RawClaim> raws : unloadedClaims.players().values()) {
+            for (RawClaim raw : raws) {
+                if (raw.parentId() == null && claimManager.getClaim(raw.claimId()).isEmpty()) {
+                    counts.merge(raw.owner(), 1, Integer::sum);
+                }
+            }
+        }
+
+        return counts;
+    }
+
+    private void sendInactiveList(CommandSender sender, List<InactiveOwner> owners, int days, int requestedPage) {
+        Messages.Commands.Admin messages = messagesHolder.get().commands().admin();
+
+        if (owners.isEmpty()) {
+            text.send(sender, messages.noInactiveOwners(), Map.of("days", days + ""));
+            return;
+        }
+
+        ChatPages.Page<InactiveOwner> page = chatPages.slicePage(owners, requestedPage);
+
+        text.send(sender, messages.inactiveHeader(), Map.of(
+                "days", days + "",
+                "amount", owners.size() + "",
+                "page", page.number() + "",
+                "pages", page.total() + ""
+        ));
+
+        for (InactiveOwner owner : page.entries()) {
+            sender.sendMessage(text.parseWithPrefix(messages.inactiveEntry(), sender, Map.<String, Object>of(
+                    "name", owner.name(),
+                    "last_online", StringUtil.formatDate(owner.lastOnline()),
+                    "amount", owner.claimCount() + "",
+                    "claims", chatPages.buildCommandButton(sender, messages.claimsButton(), "/hmcclaims list " + owner.name())
+            )));
+        }
+
+        chatPages.sendPageButtons(sender, "/hmcclaims inactive " + days, page);
+    }
+
     private void completeTransfer(CommandSender sender, Claim claim, NameAndId target, User recipient) {
         Messages messages = messagesHolder.get();
 
@@ -271,25 +390,20 @@ public class ClaimAdministration {
             return;
         }
 
-        int pages = (claims.size() + CLAIMS_PER_PAGE - 1) / CLAIMS_PER_PAGE;
-        int page = Math.clamp(requestedPage, 1, pages);
+        ChatPages.Page<Claim> page = chatPages.slicePage(claims, requestedPage);
 
         text.send(sender, messages.listHeader(), Map.of(
                 "name", target.name(),
                 "amount", claims.size() + "",
-                "page", page + "",
-                "pages", pages + ""
+                "page", page.number() + "",
+                "pages", page.total() + ""
         ));
 
-        int end = Math.min(claims.size(), page * CLAIMS_PER_PAGE);
-
-        for (Claim claim : claims.subList((page - 1) * CLAIMS_PER_PAGE, end)) {
+        for (Claim claim : page.entries()) {
             sendClaimListEntry(sender, target, claim);
         }
 
-        if (pages > 1) {
-            sendPageButtons(sender, target, page, pages);
-        }
+        chatPages.sendPageButtons(sender, "/hmcclaims list " + target.name(), page);
     }
 
     private void sendClaimListEntry(CommandSender sender, NameAndId target, Claim claim) {
@@ -300,34 +414,12 @@ public class ClaimAdministration {
         Map<String, Object> data = new HashMap<>(placeholders.claimInfo(claim));
         data.put("x", Math.floorDiv(region.minX() + region.maxX(), 2) + "");
         data.put("z", Math.floorDiv(region.minZ() + region.maxZ(), 2) + "");
-        data.put("info", buildCommandButton(sender, messages.infoButton(), "/hmcclaims info " + claimId));
+        data.put("info", chatPages.buildCommandButton(sender, messages.infoButton(), "/hmcclaims info " + claimId));
         data.put("tp", sender.hasPermission("hmcclaims.commands.admin.tp")
-                ? buildCommandButton(sender, messages.teleportButton(), "/hmcclaims tp " + target.name() + " " + claimId)
+                ? chatPages.buildCommandButton(sender, messages.teleportButton(), "/hmcclaims tp " + target.name() + " " + claimId)
                 : Component.empty());
 
         sender.sendMessage(text.parseWithPrefix(messages.listEntry(), sender, data));
-    }
-
-    private void sendPageButtons(CommandSender sender, NameAndId target, int page, int pages) {
-        Messages.Commands.Admin messages = messagesHolder.get().commands().admin();
-        String command = "/hmcclaims list " + target.name() + " ";
-
-        Component previous = page > 1
-                ? buildCommandButton(sender, messages.previousPageButton(), command + (page - 1))
-                : Component.empty();
-        Component next = page < pages
-                ? buildCommandButton(sender, messages.nextPageButton(), command + (page + 1))
-                : Component.empty();
-
-        sender.sendMessage(text.parseWithPrefix(messages.pageButtons(), sender, Map.<String, Object>of(
-                "previous", previous,
-                "next", next
-        )));
-    }
-
-    private Component buildCommandButton(CommandSender sender, String label, String command) {
-        return text.parseWithPrefix(label, sender, false)
-                .clickEvent(ClickEvent.runCommand(command));
     }
 
     private void sendClaimDetails(CommandSender sender, Claim claim, String lastOnline) {
@@ -478,7 +570,7 @@ public class ClaimAdministration {
         Messages.Commands.Admin messages = messagesHolder.get().commands().admin();
 
         Map<String, Object> data = new HashMap<>(placeholderData);
-        data.put("confirm", buildCommandButton(sender, messages.confirmButton(), command));
+        data.put("confirm", chatPages.buildCommandButton(sender, messages.confirmButton(), command));
         data.put("command", Component.text(command));
 
         sender.sendMessage(text.parseWithPrefix(template, sender, data));

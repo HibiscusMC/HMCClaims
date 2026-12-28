@@ -10,6 +10,9 @@ import com.hibiscusmc.hmcclaims.claim.ClaimExpander;
 import com.hibiscusmc.hmcclaims.claim.ClaimInspector;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimMember;
+import com.hibiscusmc.hmcclaims.claim.ClaimShrinker;
+import com.hibiscusmc.hmcclaims.claim.ClaimTransfers;
+import com.hibiscusmc.hmcclaims.claim.TrustedClaims;
 import com.hibiscusmc.hmcclaims.claim.permission.Permission;
 import com.hibiscusmc.hmcclaims.command.argument.BannedMember;
 import com.hibiscusmc.hmcclaims.command.argument.Member;
@@ -23,20 +26,28 @@ import com.hibiscusmc.hmcclaims.selection.SelectionManager;
 import com.hibiscusmc.hmcclaims.storage.Storage;
 import com.hibiscusmc.hmcclaims.storage.StorageHolder;
 import com.hibiscusmc.hmcclaims.user.PlayerResolver;
+import com.hibiscusmc.hmcclaims.user.User;
+import com.hibiscusmc.hmcclaims.user.UserManager;
+import com.hibiscusmc.hmcclaims.util.ChatPages;
 import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
 import it.unimi.dsi.fastutil.objects.Object2BooleanArrayMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.minecraft.server.players.NameAndId;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 import team.hypox.command.core.annotation.Command;
+import team.hypox.command.core.annotation.Flag;
+import team.hypox.command.core.annotation.Greedy;
+import team.hypox.command.core.annotation.OptArg;
 import team.hypox.command.core.annotation.Sender;
 import team.hypox.config.core.ConfigHolder;
 import team.unnamed.inject.Inject;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 @Command(names = {"claim"}, permission = "hmcclaims.commands.claim")
@@ -82,6 +93,21 @@ public class ClaimCommand implements CommandClass {
 
     @Inject
     private PlaceholderUtil placeholders;
+
+    @Inject
+    private ClaimShrinker shrinker;
+
+    @Inject
+    private ClaimTransfers claimTransfers;
+
+    @Inject
+    private TrustedClaims trustedClaims;
+
+    @Inject
+    private UserManager userManager;
+
+    @Inject
+    private ChatPages chatPages;
 
     @Inject
     private TextUtil text;
@@ -154,6 +180,97 @@ public class ClaimCommand implements CommandClass {
         }
 
         expander.prompt(sender, claim, sender.getFacing(), amount);
+    }
+
+    @Command(names = {"shrink"}, permission = "hmcclaims.commands.claim.shrink")
+    public void shrinkStandingClaim(@Sender Player sender, int amount) {
+        Claim claim = requireStandingClaim(sender);
+        if (claim == null) {
+            return;
+        }
+
+        Messages messages = messagesHolder.get();
+
+        if (!access.isOwner(sender, claim)) {
+            text.send(sender, messages.commands().notYourClaim());
+            return;
+        }
+
+        if (amount <= 0) {
+            text.send(sender, messages.claims().expanding().invalidAmount());
+            return;
+        }
+
+        shrinker.prompt(sender, claim, sender.getFacing(), amount);
+    }
+
+    @Command(names = {"rename"}, permission = "hmcclaims.commands.claim.rename")
+    public void renameStandingClaim(@Sender Player sender, @Greedy String name) {
+        Claim claim = requireStandingClaim(sender);
+        if (claim == null) {
+            return;
+        }
+
+        Messages messages = messagesHolder.get();
+
+        if (!access.isOwner(sender, claim)) {
+            text.send(sender, messages.commands().notYourClaim());
+            return;
+        }
+
+        try {
+            claim.rename(name);
+        } catch (IllegalArgumentException e) {
+            text.send(sender, messages.claims().invalidClaimName());
+            return;
+        }
+
+        storageHolder.get().claims()
+                .saveClaimName(claim);
+
+        text.send(sender, messages.commands().claim().renamed(), Map.of("claim", claim.name()));
+    }
+
+    @Command(names = {"transfer"}, permission = "hmcclaims.commands.claim.transfer")
+    public void transferStandingClaim(@Sender Player sender, Player player, @Flag("confirm") Optional<String> confirmedClaim) {
+        Claim standing = requireStandingClaim(sender);
+        if (standing == null) {
+            return;
+        }
+
+        Claim claim = standing.main() != null ? standing.main() : standing;
+        Messages messages = messagesHolder.get();
+
+        if (!access.isOwner(sender, claim)) {
+            text.send(sender, messages.commands().notYourClaim());
+            return;
+        }
+
+        NameAndId target = new NameAndId(player.getUniqueId(), player.getName());
+        if (!claimTransfers.verifyTransferRecipient(sender, claim, target)) {
+            return;
+        }
+
+        if (!claim.claimId().toString().equals(confirmedClaim.orElse(null))) {
+            sendTransferPrompt(sender, claim, target);
+            return;
+        }
+
+        User recipient = userManager.getUser(target.id()).orElseThrow();
+
+        text.send(sender, messages.claims().claimTransferred(), Map.of(
+                "name", target.name(),
+                "player_head", "<head:" + target.name() + ">",
+                "claim", claim.name()
+        ));
+
+        claimTransfers.transferOwnership(claim, target, recipient);
+        claimTransfers.notifyNewOwner(claim, target);
+    }
+
+    @Command(names = {"trusted"}, permission = "hmcclaims.commands.claim.trusted")
+    public void listTrustedClaims(@Sender Player sender, @OptArg("1") int page) {
+        trustedClaims.sendTrustedClaims(sender, page);
     }
 
     @Command(names = {"approve"}, permission = "hmcclaims.commands.claim.approve")
@@ -463,6 +580,18 @@ public class ClaimCommand implements CommandClass {
         }
 
         return claim;
+    }
+
+    private void sendTransferPrompt(Player player, Claim claim, NameAndId target) {
+        Messages messages = messagesHolder.get();
+        String command = "/claim transfer " + target.name() + " --confirm " + claim.claimId();
+
+        player.sendMessage(text.parseWithPrefix(messages.commands().claim().transferPrompt(), player, Map.<String, Object>of(
+                "name", target.name(),
+                "claim", claim.name(),
+                "confirm", chatPages.buildCommandButton(player, messages.commands().admin().confirmButton(), command),
+                "command", Component.text(command)
+        )));
     }
 
     private void sendClaimSummary(Player player, Claim claim) {

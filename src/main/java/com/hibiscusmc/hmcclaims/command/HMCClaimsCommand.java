@@ -97,6 +97,11 @@ public class HMCClaimsCommand implements CommandClass {
         administration.listClaims(sender, player, page);
     }
 
+    @Command(names = "inactive", permission = "hmcclaims.commands.admin.inactive")
+    public void listInactiveOwners(@Sender CommandSender sender, int days, @OptArg("1") int page) {
+        administration.listInactiveOwners(sender, days, page);
+    }
+
     @Command(names = "info", permission = "hmcclaims.commands.admin.info")
     public void showClaimDetails(@Sender CommandSender sender, @ClaimId Optional<String> claim) {
         administration.showClaimDetails(sender, claim.orElse(null));

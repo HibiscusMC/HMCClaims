@@ -192,6 +192,24 @@ public class ClaimSerializer {
     }
 
     /**
+     * Whether the serialized members hold the player and they aren't banned, without building the claim.
+     */
+    public static boolean hasActiveMember(byte @NotNull [] bytes, @NotNull UUID playerId) {
+        if (bytes.length == 0) {
+            return false;
+        }
+
+        try {
+            MemberData data = MembersMessage.parseFrom(bytes).getMembersMap().get(playerId.toString());
+
+            return data != null && !data.getBanned();
+        } catch (InvalidProtocolBufferException e) {
+            Logger.error("Couldn't deserialize claim members", e);
+            return false;
+        }
+    }
+
+    /**
      * Recovers a member's name from their player data file, the only place it lived before
      * names were stored with the membership. Whatever is found is persisted the next time
      * the members are saved (a join refreshes it too), so this is a one-off per legacy member.

@@ -26,7 +26,6 @@ import com.hibiscusmc.hmcclaims.util.TextUtil;
 import it.unimi.dsi.fastutil.chars.CharArrayList;
 import it.unimi.dsi.fastutil.chars.CharList;
 import net.minecraft.server.players.NameAndId;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import team.hypox.config.core.ConfigHolder;
@@ -305,41 +304,12 @@ public class ClaimManageGui extends ClaimListGui {
                                         return;
                                     }
 
-                                    if (member.id().equals(claim.owner())) {
-                                        text.send(player, member.id().equals(player.getUniqueId()) ?
-                                                messages.claims().selfAlreadyOwner() :
-                                                messages.claims().memberAlreadyOwner()
-                                        );
-
+                                    if (!claimTransfers.verifyTransferRecipient(player, claim, member)) {
                                         scheduler.schedule(() -> inputRunnable.get().run());
                                         return;
                                     }
 
-                                    Player target = Bukkit.getPlayer(member.id());
-                                    User recipient = target == null ? null : userManager.getUser(member.id()).orElse(null);
-
-                                    if (recipient == null) {
-                                        text.send(player, messages.claims().transferTargetOffline(), Map.of("name", member.name()));
-
-                                        scheduler.schedule(() -> inputRunnable.get().run());
-                                        return;
-                                    }
-
-                                    userManager.calculateUsedBlocks(recipient);
-
-                                    long required = claim.main() == null ? claim.region().getSurfaceArea() : 0;
-                                    long available = userManager.getRemainingBlocks(recipient);
-
-                                    if (available < required) {
-                                        text.send(player, messages.claims().transferNotEnoughBlocks(), Map.of(
-                                                "name", member.name(),
-                                                "required_blocks", required + "",
-                                                "current_blocks", available + ""
-                                        ));
-
-                                        scheduler.schedule(() -> inputRunnable.get().run());
-                                        return;
-                                    }
+                                    User recipient = userManager.getUser(member.id()).orElseThrow();
 
                                     text.send(player, messages.claims().claimTransferred(), Map.of(
                                             "name", member.name(),
@@ -348,6 +318,7 @@ public class ClaimManageGui extends ClaimListGui {
                                     ));
 
                                     claimTransfers.transferOwnership(claim, member, recipient);
+                                    claimTransfers.notifyNewOwner(claim, member);
                                 });
                     });
 

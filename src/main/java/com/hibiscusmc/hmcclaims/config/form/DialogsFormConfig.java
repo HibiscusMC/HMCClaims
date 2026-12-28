@@ -80,6 +80,18 @@ public class DialogsFormConfig extends FormTemplate {
             "Cancel"
     );
 
+    private Confirmation shrinkClaim = new Confirmation(
+            "Shrink <claim_name>",
+            List.of(
+                    "<gray>Shrink <white><claim_name></white> by <white><amount></white> blocks from the <white><direction></white>?",
+                    "",
+                    "<gray>New size: <white><width>x<length>",
+                    "<gray>Refund: <white><refund></white> claim blocks"
+            ),
+            "Shrink",
+            "Cancel"
+    );
+
     @Getter
     @Section
     public static class Confirm {

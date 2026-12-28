@@ -44,6 +44,7 @@ permissions:
       hmcclaims.commands.admin.tp: true
       hmcclaims.commands.admin.delete: true
       hmcclaims.commands.admin.transfer: true
+      hmcclaims.commands.admin.inactive: true
 
   hmcclaims.commands.claim:
     description: "Use /claim"
@@ -63,6 +64,22 @@ permissions:
 
   hmcclaims.commands.claim.expand:
     description: "Expand your claim"
+    default: true
+
+  hmcclaims.commands.claim.rename:
+    description: "Rename your claim"
+    default: true
+
+  hmcclaims.commands.claim.transfer:
+    description: "Transfer your claim to another player"
+    default: true
+
+  hmcclaims.commands.claim.shrink:
+    description: "Shrink your claim"
+    default: true
+
+  hmcclaims.commands.claim.trusted:
+    description: "List the claims you're trusted in"
     default: true
 
   hmcclaims.commands.claim.approve:
@@ -171,4 +188,8 @@ permissions:
 
   hmcclaims.commands.admin.transfer:
     description: "Transfer any claim to another player"
+    default: op
+
+  hmcclaims.commands.admin.inactive:
+    description: "List inactive claim owners"
     default: op

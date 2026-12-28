@@ -15,6 +15,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -30,6 +32,7 @@ public class SQLUserRepository implements UserRepository {
 
     private final String getUserQuery;
     private final String getUserByNameQuery;
+    private final String getUsersLastOnlineBeforeQuery;
     private final String saveUserQuery;
 
     /**
@@ -48,6 +51,7 @@ public class SQLUserRepository implements UserRepository {
         this.getUserQuery = "SELECT * FROM " + prefix + "users WHERE uuid = ?;";
         // Names are matched case-insensitively regardless of the column's collation (H2 is case-sensitive by default)
         this.getUserByNameQuery = "SELECT * FROM " + prefix + "users WHERE LOWER(last_known_name) = LOWER(?) ORDER BY last_online DESC LIMIT 1;";
+        this.getUsersLastOnlineBeforeQuery = "SELECT * FROM " + prefix + "users WHERE last_online < ?;";
 
         this.saveUserQuery = "INSERT INTO " + prefix + "users (uuid, last_known_name, claim_blocks, last_online) " +
                 "VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE " +
@@ -92,6 +96,28 @@ public class SQLUserRepository implements UserRepository {
                 return null;
             } catch (SQLException e) {
                 throw new RuntimeException("Failed to lookup user by name: " + name, e);
+            }
+        }, executor);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<@NotNull List<User>> getUsersLastOnlineBefore(@NotNull Instant cutoff) {
+        return CompletableFuture.supplyAsync(() -> {
+            try (Connection con = storage.getConnection();
+                 PreparedStatement ps = con.prepareStatement(this.getUsersLastOnlineBeforeQuery)) {
+                ps.setTimestamp(1, Timestamp.from(cutoff));
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    List<User> users = new ArrayList<>();
+
+                    while (rs.next()) {
+                        users.add(buildUser(rs));
+                    }
+
+                    return users;
+                }
+            } catch (SQLException e) {
+                throw new RuntimeException("Failed to load users last online before " + cutoff, e);
             }
         }, executor);
     }

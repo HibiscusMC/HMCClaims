@@ -24,7 +24,6 @@ import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
 import com.hibiscusmc.hmcclaims.util.SchedulerUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import team.hypox.config.core.ConfigHolder;
@@ -239,40 +238,12 @@ public class ClaimManageForm implements BaseForm {
                         return;
                     }
 
-                    if (target.id().equals(claim.owner())) {
-                        text.send(player, target.id().equals(player.getUniqueId())
-                                ? messages.claims().selfAlreadyOwner()
-                                : messages.claims().memberAlreadyOwner());
-
+                    if (!claimTransfers.verifyTransferRecipient(player, claim, target)) {
                         context.refresh();
                         return;
                     }
 
-                    Player targetPlayer = Bukkit.getPlayer(target.id());
-                    User recipient = targetPlayer == null ? null : userManager.getUser(target.id()).orElse(null);
-
-                    if (recipient == null) {
-                        text.send(player, messages.claims().transferTargetOffline(), Map.of("name", target.name()));
-
-                        context.refresh();
-                        return;
-                    }
-
-                    userManager.calculateUsedBlocks(recipient);
-
-                    long required = claim.main() == null ? claim.region().getSurfaceArea() : 0;
-                    long available = userManager.getRemainingBlocks(recipient);
-
-                    if (available < required) {
-                        text.send(player, messages.claims().transferNotEnoughBlocks(), Map.of(
-                                "name", target.name(),
-                                "required_blocks", required + "",
-                                "current_blocks", available + ""
-                        ));
-
-                        context.refresh();
-                        return;
-                    }
+                    User recipient = userManager.getUser(target.id()).orElseThrow();
 
                     text.send(player, messages.claims().claimTransferred(), Map.of(
                             "name", target.name(),
@@ -281,6 +252,7 @@ public class ClaimManageForm implements BaseForm {
                     ));
 
                     claimTransfers.transferOwnership(claim, target, recipient);
+                    claimTransfers.notifyNewOwner(claim, target);
 
                     formService.root(player, () -> forms.get(ClaimListForm.class).send(player));
                 },

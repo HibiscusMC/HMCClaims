@@ -4,6 +4,7 @@ import com.hibiscusmc.hmcclaims.user.User;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -34,6 +35,15 @@ public interface UserRepository {
      */
     @NotNull
     CompletableFuture<@Nullable User> getUserByName(@NotNull String name);
+
+    /**
+     * Retrieves every user who was last online before the instant.
+     *
+     * @param cutoff Users last online at or after this aren't returned.
+     * @return A future containing the matching users, empty if there are none.
+     */
+    @NotNull
+    CompletableFuture<@NotNull List<User>> getUsersLastOnlineBefore(@NotNull Instant cutoff);
 
     /**
      * Persists a single user's data to storage.

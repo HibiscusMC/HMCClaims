@@ -10,8 +10,10 @@ import com.hibiscusmc.hmcclaims.claim.ClaimInspector;
 import com.hibiscusmc.hmcclaims.claim.ClaimLoader;
 import com.hibiscusmc.hmcclaims.claim.ClaimManager;
 import com.hibiscusmc.hmcclaims.claim.ClaimPlacer;
+import com.hibiscusmc.hmcclaims.claim.ClaimShrinker;
 import com.hibiscusmc.hmcclaims.claim.ClaimTransfers;
 import com.hibiscusmc.hmcclaims.claim.NearbyClaimInspector;
+import com.hibiscusmc.hmcclaims.claim.TrustedClaims;
 import com.hibiscusmc.hmcclaims.claim.UnloadedClaims;
 import com.hibiscusmc.hmcclaims.claim.permission.PermissionRegistry;
 import com.hibiscusmc.hmcclaims.claim.setting.SettingRegistry;
@@ -33,6 +35,7 @@ import com.hibiscusmc.hmcclaims.selection.SelectionManager;
 import com.hibiscusmc.hmcclaims.service.Service;
 import com.hibiscusmc.hmcclaims.storage.StorageHolder;
 import com.hibiscusmc.hmcclaims.user.UserManager;
+import com.hibiscusmc.hmcclaims.util.ChatPages;
 import com.hibiscusmc.hmcclaims.util.PlaceholderUtil;
 import com.hibiscusmc.hmcclaims.util.SchedulerUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
@@ -107,6 +110,7 @@ public final class HMCClaims extends JavaPlugin implements Module {
         binder.bind(PlaceholderUtil.class).to(PlaceholderUtil.class);
         binder.bind(SchedulerUtil.class).to(SchedulerUtil.class);
         binder.bind(TextUtil.class).to(TextUtil.class);
+        binder.bind(ChatPages.class).to(ChatPages.class);
 
         binder.install(
                 new ServiceModule(),
@@ -132,6 +136,8 @@ public final class HMCClaims extends JavaPlugin implements Module {
         binder.bind(DisabledWorlds.class).to(DisabledWorlds.class);
         binder.bind(ClaimManager.class).to(ClaimManager.class);
         binder.bind(ClaimExpander.class).to(ClaimExpander.class);
+        binder.bind(ClaimShrinker.class).to(ClaimShrinker.class);
+        binder.bind(TrustedClaims.class).to(TrustedClaims.class);
         binder.bind(ClaimApprovals.class).to(ClaimApprovals.class);
         binder.bind(ClaimPlacer.class).to(ClaimPlacer.class);
         binder.bind(ClaimDistanceNotifier.class).to(ClaimDistanceNotifier.class);
