@@ -11,6 +11,7 @@ import com.hibiscusmc.hmcclaims.config.gui.GuiTemplate;
 import com.hibiscusmc.hmcclaims.gui.BaseGui;
 import com.hibiscusmc.hmcclaims.gui.GuiMetadata;
 import com.hibiscusmc.hmcclaims.gui.GuiRegistry;
+import com.hibiscusmc.hmcclaims.storage.StorageHolder;
 import com.hibiscusmc.hmcclaims.util.EventUtil;
 import com.hibiscusmc.hmcclaims.util.TextUtil;
 import it.unimi.dsi.fastutil.chars.Char2ObjectMap;
@@ -37,6 +38,9 @@ public abstract class ClaimMemberManageGui implements BaseGui {
 
     @Inject
     private ClaimBans claimBans;
+
+    @Inject
+    private StorageHolder storageHolder;
 
     @Inject
     private MenuGuard guard;
@@ -148,6 +152,8 @@ public abstract class ClaimMemberManageGui implements BaseGui {
                     }
 
                     claim.removeMember(target.uuid());
+                    storageHolder.get().claims().saveMembers(claim);
+
                     EventUtil.call(new ClaimAccessChangeEvent(claim, ClaimAccessChangeEvent.Cause.MEMBER_REMOVED, target.uuid()));
 
                     guis.get(ClaimMemberListGui.class)
