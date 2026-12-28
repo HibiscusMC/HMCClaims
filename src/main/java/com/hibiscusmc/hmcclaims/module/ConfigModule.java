@@ -16,6 +16,7 @@ import com.hibiscusmc.hmcclaims.config.adapter.PermissionAdapter;
 import com.hibiscusmc.hmcclaims.config.adapter.RangeAdapter;
 import com.hibiscusmc.hmcclaims.config.adapter.RegistryMapAdapter;
 import com.hibiscusmc.hmcclaims.config.adapter.SettingAdapter;
+import com.hibiscusmc.hmcclaims.config.form.AllowedNeighbourListFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.ClaimBannedListFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.ClaimDeleteFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.ClaimListFormConfig;
@@ -28,6 +29,7 @@ import com.hibiscusmc.hmcclaims.config.form.ClaimSettingsFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.DialogsFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.MainClaimManageFormConfig;
 import com.hibiscusmc.hmcclaims.config.form.SubClaimManageFormConfig;
+import com.hibiscusmc.hmcclaims.config.gui.AllowedNeighbourListConfig;
 import com.hibiscusmc.hmcclaims.config.gui.ClaimBannedListConfig;
 import com.hibiscusmc.hmcclaims.config.gui.ClaimDeleteConfig;
 import com.hibiscusmc.hmcclaims.config.gui.ClaimListConfig;
@@ -125,6 +127,7 @@ public class ConfigModule extends AbstractModule {
         load(ClaimListConfig.class, "guis/claim-list.yml");
         load(ClaimMemberListConfig.class, "guis/claim-members.yml");
         load(ClaimBannedListConfig.class, "guis/claim-banlist.yml");
+        load(AllowedNeighbourListConfig.class, "guis/claim-allowed.yml");
 
         load(ClaimRolesConfig.class, "guis/claim-roles.yml");
         load(ClaimSettingsConfig.class, "guis/claim-settings.yml");
@@ -141,6 +144,7 @@ public class ConfigModule extends AbstractModule {
         load(ClaimListFormConfig.class, "forms/claim-list.yml");
         load(ClaimMemberListFormConfig.class, "forms/claim-members.yml");
         load(ClaimBannedListFormConfig.class, "forms/claim-banlist.yml");
+        load(AllowedNeighbourListFormConfig.class, "forms/claim-allowed.yml");
 
         load(ClaimRolesFormConfig.class, "forms/claim-roles.yml");
         load(ClaimSettingsFormConfig.class, "forms/claim-settings.yml");

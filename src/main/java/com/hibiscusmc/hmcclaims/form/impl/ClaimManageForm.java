@@ -150,6 +150,15 @@ public class ClaimManageForm implements BaseForm {
             case "banned" -> button(builder, context, config.bannedButton(), player, data,
                     () -> context.navigateTo(ClaimBannedListForm.class));
 
+            case "allowed" -> {
+                if (!(config instanceof MainClaimManageFormConfig main)) {
+                    return false;
+                }
+
+                button(builder, context, main.allowedButton(), player, data,
+                        ownerOnly(player, claim, () -> context.navigateTo(AllowedNeighbourListForm.class)));
+            }
+
             case "resize" -> button(builder, context, config.resizeButton(), player, data, ownerOnly(player, claim, () -> {
                 formService.clear(player);
 

@@ -48,6 +48,11 @@ public class MainClaimManageConfig extends ClaimManageConfig {
     ), 22);
 
     @Getter
+    private SimpleIcon allowedIcon = new SimpleIcon(ConfigItem.of(
+            Material.OAK_FENCE_GATE, "Allowed players", List.of("", "<white>Left-Click <gray>to choose who can claim near your claims")
+    ), 31);
+
+    @Getter
     private SimpleIcon transferIcon = new SimpleIcon(ConfigItem.of(
             Material.LEVER, "Transfer ownership", List.of("", "<white>Left-Click <gray>to transfer the claim ownership")
     ), 24);

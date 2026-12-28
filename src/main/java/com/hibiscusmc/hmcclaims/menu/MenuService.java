@@ -3,6 +3,7 @@ package com.hibiscusmc.hmcclaims.menu;
 import com.hibiscusmc.hmcclaims.form.BaseForm;
 import com.hibiscusmc.hmcclaims.form.FormRegistry;
 import com.hibiscusmc.hmcclaims.form.FormService;
+import com.hibiscusmc.hmcclaims.form.impl.AllowedNeighbourListForm;
 import com.hibiscusmc.hmcclaims.form.impl.ClaimBannedListForm;
 import com.hibiscusmc.hmcclaims.form.impl.ClaimDeleteForm;
 import com.hibiscusmc.hmcclaims.form.impl.ClaimListForm;
@@ -17,6 +18,7 @@ import com.hibiscusmc.hmcclaims.form.impl.SubClaimManageForm;
 import com.hibiscusmc.hmcclaims.gui.BaseGui;
 import com.hibiscusmc.hmcclaims.gui.GuiMetadata;
 import com.hibiscusmc.hmcclaims.gui.GuiRegistry;
+import com.hibiscusmc.hmcclaims.gui.impl.AllowedNeighbourListGui;
 import com.hibiscusmc.hmcclaims.gui.impl.ClaimBannedListGui;
 import com.hibiscusmc.hmcclaims.gui.impl.ClaimDeleteGui;
 import com.hibiscusmc.hmcclaims.gui.impl.ClaimListGui;
@@ -56,6 +58,7 @@ public class MenuService {
             Map.entry(ClaimMemberRoleGui.class, ClaimMemberRoleForm.class),
             Map.entry(ClaimMemberPermissionsGui.class, ClaimMemberPermissionsForm.class),
             Map.entry(ClaimBannedListGui.class, ClaimBannedListForm.class),
+            Map.entry(AllowedNeighbourListGui.class, AllowedNeighbourListForm.class),
             Map.entry(ClaimDeleteGui.class, ClaimDeleteForm.class)
     );
 

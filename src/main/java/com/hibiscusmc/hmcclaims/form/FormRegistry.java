@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmcclaims.form;
 
+import com.hibiscusmc.hmcclaims.form.impl.AllowedNeighbourListForm;
 import com.hibiscusmc.hmcclaims.form.impl.ClaimBannedListForm;
 import com.hibiscusmc.hmcclaims.form.impl.ClaimDeleteForm;
 import com.hibiscusmc.hmcclaims.form.impl.ClaimListForm;
@@ -62,6 +63,7 @@ public class FormRegistry {
                 ClaimMemberRoleForm.class,
                 ClaimMemberPermissionsForm.class,
                 ClaimBannedListForm.class,
+                AllowedNeighbourListForm.class,
                 ClaimDeleteForm.class
         );
     }

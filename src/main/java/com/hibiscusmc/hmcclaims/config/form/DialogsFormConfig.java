@@ -49,6 +49,12 @@ public class DialogsFormConfig extends FormTemplate {
             new Input("<white>Player name", "Player name...", 16)
     );
 
+    private SingleInput allowPlayer = new SingleInput(
+            "Allow a player",
+            List.of("<gray>They can claim near your claims without asking you first."),
+            new Input("<white>Player name", "Player name...", 16)
+    );
+
     private SingleInput transferOwnership = new SingleInput(
             "Transfer ownership",
             List.of(

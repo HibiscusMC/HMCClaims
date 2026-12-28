@@ -94,6 +94,7 @@ public class ClaimManageGui extends ClaimListGui {
     protected GuiTemplate.SimpleIcon backIcon;
 
     private GuiTemplate.SimpleIcon transferIcon;
+    private GuiTemplate.SimpleIcon allowedIcon;
 
     private Map<String, GuiTemplate.SimpleIcon> tabs;
 
@@ -109,6 +110,7 @@ public class ClaimManageGui extends ClaimListGui {
         loadConfig(config);
 
         transferIcon = config.transferIcon();
+        allowedIcon = config.allowedIcon();
     }
 
     protected <T extends ClaimManageConfig> void loadConfig(T config) {
@@ -150,6 +152,10 @@ public class ClaimManageGui extends ClaimListGui {
             CharList structure = invStructure.structure();
             structure.set(transferIcon.slot(), '!');
 
+            if (isValidIcon(allowedIcon)) {
+                structure.set(allowedIcon.slot(), '+');
+            }
+
             String[] structureArray = new String[rows];
             for (int r = 0; r < rows; r++) {
                 CharList rowList = structure.subList(r * 9, (r + 1) * 9);
@@ -161,6 +167,10 @@ public class ClaimManageGui extends ClaimListGui {
 
             gui.addIngredient('!', buildTransferIcon(player, claim, metadata));
             invStructure.builder().accept(gui);
+
+            if (isValidIcon(allowedIcon)) {
+                gui.addIngredient('+', buildAllowedIcon(player, claim, metadata));
+            }
 
             Gui lowerGui = metadata.claimsGui() != null ? metadata.claimsGui() : screenType == GuiTemplate.GuiScreenType.FULL ? buildLowerGui(player, metadata) : null;
             if (metadata.claimsGui() == null) {
@@ -265,6 +275,21 @@ public class ClaimManageGui extends ClaimListGui {
                 );
             }
         });
+    }
+
+    private Item buildAllowedIcon(@NotNull Player player, @NotNull Claim claim, @NotNull GuiMetadata metadata) {
+        return Item.builder()
+                .setItemProvider(TextUtil.parseItemPlaceholders(allowedIcon.item(), player))
+                .addClickHandler(click -> {
+                    if (!guard.isOwner(player, claim)) {
+                        text.send(player, messagesHolder.get().commands().notYourClaim());
+                        return;
+                    }
+
+                    guis.get(AllowedNeighbourListGui.class)
+                            .open(player, metadata);
+                })
+                .build();
     }
 
     private Item buildTransferIcon(@NotNull Player player, @NotNull Claim claim, @NotNull GuiMetadata metadata) {

@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmcclaims.gui;
 
+import com.hibiscusmc.hmcclaims.gui.impl.AllowedNeighbourListGui;
 import com.hibiscusmc.hmcclaims.gui.impl.ClaimBannedListGui;
 import com.hibiscusmc.hmcclaims.gui.impl.ClaimDeleteGui;
 import com.hibiscusmc.hmcclaims.gui.impl.ClaimListGui;
@@ -59,6 +60,7 @@ public class GuiRegistry {
                 ClaimMemberRoleGui.class,
                 ClaimMemberPermissionsGui.class,
                 ClaimBannedListGui.class,
+                AllowedNeighbourListGui.class,
                 ClaimDeleteGui.class
         );
     }
