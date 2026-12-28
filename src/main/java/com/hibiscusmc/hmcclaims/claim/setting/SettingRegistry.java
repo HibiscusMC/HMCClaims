@@ -35,6 +35,7 @@ public class SettingRegistry {
         register(Setting.BLOCK_EXPLOSIONS);
         register(Setting.ENTITY_TRAMPLING);
         register(Setting.ENDERMAN_GRIEFING);
+        register(Setting.FIRE_SPREAD);
 
         register(Setting.PVP);
     }

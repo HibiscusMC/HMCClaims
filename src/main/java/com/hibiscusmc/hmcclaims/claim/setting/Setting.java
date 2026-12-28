@@ -38,6 +38,8 @@ public record Setting<T>(Key key, String displayName, String description, Functi
             new Setting<>("entity_trampling", "Entity Trampling", "If mobs and animals can trample farmland in the claim.", Boolean::parseBoolean, false, Material.LEATHER_BOOTS);
     public final static Setting<Boolean> ENDERMAN_GRIEFING =
             new Setting<>("enderman_griefing", "Enderman Griefing", "If endermen can pick up and place blocks in the claim.", Boolean::parseBoolean, false, Material.ENDER_PEARL);
+    public final static Setting<Boolean> FIRE_SPREAD =
+            new Setting<>("fire_spread", "Fire Spread", "If fire and lava can spread fire and burn blocks in the claim.", Boolean::parseBoolean, false, Material.FLINT_AND_STEEL);
 
     public final static Setting<Boolean> PVP =
             new Setting<>("pvp", "PvP", "If players can attack each other within the claim.", Boolean::parseBoolean, false, Material.DIAMOND_SWORD);

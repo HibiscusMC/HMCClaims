@@ -18,7 +18,11 @@ import org.bukkit.entity.minecart.ExplosiveMinecart;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockIgniteEvent.IgniteCause;
+import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -35,7 +39,7 @@ import team.unnamed.inject.Inject;
 import java.util.List;
 
 /**
- * Mob & Block Explosions (including their damage to hanging entities and entities), Entity Trampling, Enderman Griefing.
+ * Mob & Block Explosions (including their damage to hanging entities and entities), Entity Trampling, Enderman Griefing, Fire Spread.
  * Explosions starting outside a claim never affect it.
  */
 public class VanillaBlockSettingListener implements Listener {
@@ -170,6 +174,43 @@ public class VanillaBlockSettingListener implements Listener {
         }
 
         event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onFireSpread(BlockSpreadEvent event) {
+        Material type = event.getSource().getType();
+        if (type != Material.FIRE && type != Material.SOUL_FIRE) {
+            return;
+        }
+
+        if (!allowsFireSpread(event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onFireIgnite(BlockIgniteEvent event) {
+        IgniteCause cause = event.getCause();
+        if (cause != IgniteCause.SPREAD && cause != IgniteCause.LAVA) {
+            return;
+        }
+
+        if (!allowsFireSpread(event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onFireBurn(BlockBurnEvent event) {
+        if (!allowsFireSpread(event.getBlock())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean allowsFireSpread(@NotNull Block block) {
+        return claimManager.getClaimAt(block.getLocation())
+                .map(claim -> isEnabled(claim, Setting.FIRE_SPREAD))
+                .orElse(true);
     }
 
     private static Setting<Boolean> settingFor(@Nullable Entity entity) {
